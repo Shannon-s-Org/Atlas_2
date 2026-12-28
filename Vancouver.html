@@ -83,7 +83,7 @@
             <div id="vancouverZoningFilterOptions"></div>
             <button id="applyVancouverZoningFilter">Apply</button>
             <button id="clearVancouverZoningFilter">Clear</button>
-            <button id="predefinedVancouverZoningFilter">Predefined</button>
+            <button id="predefinedVancouverZoningFilter">Permitted Zones</button>
           </div>
         </div>
         <div id="searchPanel" class="tool-panel">
@@ -116,11 +116,20 @@
             <div>
               <label style="display: flex; align-items: center; gap: 8px;">
                 <input type="checkbox" id="residentialSignDistrictCheckbox">
-                <span style="font-weight: bold;">Residential Sign District Buffer (60m)</span>
+                <span style="font-weight: bold;">Residential Sign District Buffer</span>
               </label>
               <div style="margin-left: 28px; margin-top: 4px;">
                 <label style="font-size: 11px; color: #555;">Opacity: <span id="residentialSignDistrictOpacityValue">1.0</span></label>
                 <input type="range" id="residentialSignDistrictOpacitySlider" min="0" max="1" step="0.1" value="1.0" style="width: 100%;">
+              </div>
+              <div style="margin-left: 28px; margin-top: 8px; padding: 8px; background: #f9f9f9; border: 1px solid #ddd; border-radius: 4px;">
+                <label style="font-size: 11px; font-weight: bold; color: #333;">Current Regulation is 60 m</label>
+                <div style="display: flex; gap: 4px; align-items: center; margin-top: 4px;">
+                  <input type="number" id="residentialSignDistrictBufferInput" placeholder="Buffer (m)" min="0" step="1" style="width: 90px; padding: 4px; font-size: 12px; border: 1px solid #ccc; border-radius: 3px;">
+                  <span style="font-size: 11px; color: #666;">m</span>
+                  <button id="residentialSignDistrictBufferBtn" style="padding: 4px 8px; font-size: 11px; cursor: pointer; background: #e8f5e8; border: 1px solid #4caf50; border-radius: 3px;">Apply</button>
+                  <button id="residentialSignDistrictBufferClearBtn" style="padding: 4px 8px; font-size: 11px; cursor: pointer; background: #ffeaea; border: 1px solid #f44336; border-radius: 3px;">Clear</button>
+                </div>
               </div>
             </div>
             <div>
@@ -248,19 +257,36 @@
         }
       });
 
-      const residentialSignDistrictBuffer = new GeoJSONLayer({
-        url: "https://raw.githubusercontent.com/Link0923/Vancouver/main/Residential_Sign_District_Buffer.geojson",
-        title: "Residential Sign District Buffer (60m)",
+      const residentialSignDistrictCodes = [
+        "R1-1", "RA-1", "RS-1", "RS-1A", "RS-1B", "RS-2", "RS-3", "RS-3A", "RS-4", "RS-5", "RS-6", "RS-7",
+        "RT-1", "RT-2", "RT-3", "RT-4", "RT-4A", "RT-4N", "RT-4AN", "RT-5", "RT-5A", "RT-5N", "RT-5AN", "RT-6",
+        "RT-7", "RT-8", "RT-9", "RT-10", "RT-10N", "RT-11", "RT-11N",
+        "RM-1", "RM-1N", "RM-2", "RM-3", "RM-3A", "RM-4", "RM-4N", "RM-7", "RM-7N", "RM-7AN", "RM-8", "RM-8N",
+        "RM-9", "RM-9A", "RM-9N", "RM-9AN", "RM-9BN", "BCPED", "DEOD", "FCCDD"
+      ];
+
+      // Neon red zones from the zoning service, filtered by the ZONING codes above
+      const residentialSignDistrictZones = new FeatureLayer({
+        url: "https://services3.arcgis.com/qrcTTRTwUoS8N47o/ArcGIS/rest/services/ZoningDistrict/FeatureServer/0",
+        title: "Residential Sign District",
         visible: false,
+        outFields: ["ZONING"],
+        definitionExpression: `ZONING IN ('${residentialSignDistrictCodes.join("','")}')`,
         renderer: {
           type: "simple",
           symbol: {
             type: "simple-fill",
-            color: [0, 122, 255, 1],
-            outline: { color: [0, 80, 180, 1], width: 1 }
+            color: [255, 7, 58, 1],
+            outline: { color: [255, 7, 58, 1], width: 1 }
           }
         }
       });
+
+      const residentialSignDistrictBuffer = new GraphicsLayer({
+        title: "Residential Sign District Buffer",
+        visible: false
+      });
+      let residentialSignDistrictBufferGeometry = null;
 
       const railwayTransitBuffer = new GeoJSONLayer({
         url: "https://raw.githubusercontent.com/Link0923/Vancouver/main/Railways_Buffer.geojson",
@@ -321,30 +347,15 @@
       const pinsBuffer = new GraphicsLayer({ title: "Billboard Pins Buffer" });
       const userPinsLayer = new GraphicsLayer({ title: "User Pins" });
       
-      const zoningClassStyles = [
-        { value: "BCPED", color: "#FF2B18" },
-        { value: "C", color: "#FE731A" },
-        { value: "CD", color: "#FDA315" },
-        { value: "CWD", color: "#F8C823" },
-        { value: "DD", color: "#F7E51B" },
-        { value: "DEOD", color: "#EBFD29" },
-        { value: "FC", color: "#9CFE28" },
-        { value: "FCCDD", color: "#00FE24" },
-        { value: "FM", color: "#48FD24" },
-        { value: "FSD", color: "#B8FE29" },
-        { value: "HA", color: "#1DF6FE" },
-        { value: "I", color: "#2AD7FD" },
-        { value: "IC", color: "#29B9FD" },
-        { value: "M", color: "#5688FD" },
-        { value: "MC", color: "#614BFD" },
-        { value: "R1", color: "#7C13FD" },
-        { value: "R3", color: "#C619FD" },
-        { value: "R4", color: "#FF26FC" },
-        { value: "R5", color: "#FF19A8" },
-        { value: "RA", color: "#FF1C4A" },
-        { value: "RM", color: "#FB5430" },
-        { value: "RR", color: "#E69077" },
-        { value: "RT", color: "#BDBEBE" }
+      const zoningDescStyles = [
+        { value: "Commercial", color: "#FE731A", zones: ["C-1", "C-2", "C-2A", "C-2B", "C-2C", "C-2C1", "C-3A", "C-5", "C-5A", "C-6", "C-7", "C-8", "FC-1", "FC-2"] },
+        { value: "Comprehensive Development", color: "#F8C823", zones: ["BCPED", "CD-1", "CWD", "DD", "DEOD", "FCCDD", "FSD"] },
+        { value: "Historical Area", color: "#1DF6FE", zones: ["HA-1", "HA-1A", "HA-2", "HA-3"] },
+        { value: "Industrial", color: "#5688FD", zones: ["I-1", "I-1A", "I-1B", "I-2", "I-3", "I-4", "IC-1", "IC-2", "IC-3", "M-1", "M-1A", "M-1B", "M-2", "MC-1", "MC-2"] },
+        { value: "Limited Agriculture", color: "#48FD24", zones: ["RA-1"] },
+        { value: "Residential", color: "#C619FD", zones: ["FM-1", "R3-1", "R3-2", "R3-3", "R4-1", "R5-1", "R5-2", "R5-3", "R5-4", "RM-1", "RM-2", "RM-3", "RM-3A", "RM-4", "RM-5", "RM-5A", "RM-5B", "RM-5C", "RM-5D", "RM-6", "RM-7", "RM-7A", "RM-8", "RM-8A", "RM-9", "RM-9A", "RM-9B", "RM-10", "RM-11", "RM-12", "RT-1", "RT-2", "RT-3", "RT-4", "RT-4A", "RT-5", "RT-7", "RT-8", "RT-9", "RT-10", "RT-11"] },
+        { value: "Residential Inclusive", color: "#A80000", zones: ["R1-1"] },
+        { value: "Residential Rental", color: "#E69077", zones: ["RR-2A", "RR-2B", "RR-3B"] }
       ];
 
       const vancouverZoning = [
@@ -378,8 +389,8 @@
           labelsVisible: true,
           renderer: {
             type: "unique-value",
-            field: "ZONECLASS",
-            uniqueValueInfos: zoningClassStyles.map(({ value, color }) => ({
+            field: "ZONEDESC",
+            uniqueValueInfos: zoningDescStyles.map(({ value, color }) => ({
               value,
               symbol: {
                 type: "simple-fill",
@@ -410,6 +421,7 @@
       map.add(vettedArea);
       map.add(roadNetwork);
       map.add(residentialSignDistrictBuffer);
+      map.add(residentialSignDistrictZones);
       map.add(railwayTransitBuffer);
       map.add(cd1SitesBuffer);
       map.add(busShelterBuffer);
@@ -587,14 +599,17 @@
       function renderVancouverZoningLegend() {
         const container = document.getElementById("legendContainer_2");
         
-        container.innerHTML = zoningClassStyles.map(({ value, color }) => {
+        container.innerHTML = zoningDescStyles.map(({ value, color, zones }) => {
           return `
-            <div style="display:flex;align-items:center;margin-bottom:8px;">
-              <span style="display:inline-block;width:22px;height:22px;background:${color};border:1px solid #444;margin-right:8px;"></span>
-              <label style="display:flex;align-items:center;gap:4px;">
-                <input type="checkbox" class="zoning-class-toggle" value="${value}" checked>
-                <span style="font-weight:bold;">${value}</span>
-              </label>
+            <div style="margin-bottom:10px;">
+              <div style="display:flex;align-items:center;">
+                <span style="display:inline-block;width:22px;height:22px;background:${color};border:1px solid #444;margin-right:8px;"></span>
+                <label style="display:flex;align-items:center;gap:4px;">
+                  <input type="checkbox" class="zoning-class-toggle" value="${value}" checked>
+                  <span style="font-weight:bold;">${value}</span>
+                </label>
+              </div>
+              <div style="margin:2px 0 0 30px;font-size:12px;color:#444;">${zones.join(", ")}</div>
             </div>
           `;
         }).join("");
@@ -603,10 +618,10 @@
       }
 
       function updateVancouverZoningDefinitionExpression() {
-        const selectedClasses = Array.from(document.querySelectorAll("#legendContainer_2 .zoning-class-toggle:checked"))
+        const selectedDescs = Array.from(document.querySelectorAll("#legendContainer_2 .zoning-class-toggle:checked"))
           .map(checkbox => checkbox.value);
-        vancouverZoning[0].definitionExpression = selectedClasses.length > 0
-          ? `ZONECLASS IN ('${selectedClasses.join("','")}')`
+        vancouverZoning[0].definitionExpression = selectedDescs.length > 0
+          ? `ZONEDESC IN ('${selectedDescs.join("','")}')`
           : "1=0";
       }
 
@@ -796,8 +811,7 @@
       }
 
       const predefinedZoningCodes = [
-        "C-2", "C-2B", "C-3A", "FC-1", "DD", "M-1", "M-1A", "M-1B", "M-2",
-        "MC-1", "MC-2", "I-1", "I-2", "I-3", "IC-1", "IC-2", "IC-3"
+        "C-2", "C-2B", "C-3A", "FC-1", "DD", "M-1", "M-1A", "M-1B", "M-2", "MC-1", "MC-2", "I-1", "I-2", "I-3", "IC-1", "IC-2", "IC-3"
       ];
 
       function applyPredefinedVancouverZoningFilter() {
@@ -851,13 +865,61 @@
       });
 
       document.getElementById("residentialSignDistrictCheckbox").addEventListener("change", function() {
+        residentialSignDistrictZones.visible = this.checked;
         residentialSignDistrictBuffer.visible = this.checked;
       });
 
       document.getElementById("residentialSignDistrictOpacitySlider").addEventListener("input", function() {
         const value = parseFloat(this.value);
+        residentialSignDistrictZones.opacity = value;
         residentialSignDistrictBuffer.opacity = value;
         document.getElementById("residentialSignDistrictOpacityValue").innerText = value.toFixed(1);
+      });
+
+      document.getElementById("residentialSignDistrictBufferBtn").addEventListener("click", async function() {
+        const distance = parseFloat(document.getElementById("residentialSignDistrictBufferInput").value);
+        if (isNaN(distance) || distance <= 0) {
+          alert("Please enter a valid buffer distance in meters.");
+          return;
+        }
+        const button = this;
+        button.disabled = true;
+        try {
+          await residentialSignDistrictZones.load();
+          const zoneQuery = residentialSignDistrictZones.createQuery();
+          zoneQuery.returnGeometry = true;
+          zoneQuery.outSpatialReference = view.spatialReference;
+          const results = await residentialSignDistrictZones.queryFeatures(zoneQuery);
+          if (results.features.length === 0) {
+            alert("No residential sign district zones found to buffer.");
+            return;
+          }
+          const merged = geometryEngine.union(results.features.map(f => f.geometry));
+          residentialSignDistrictBufferGeometry = geometryEngine.geodesicBuffer(merged, distance, "meters");
+          residentialSignDistrictBuffer.removeAll();
+          residentialSignDistrictBuffer.add(new Graphic({
+            geometry: residentialSignDistrictBufferGeometry,
+            symbol: {
+              type: "simple-fill",
+              color: [255, 0, 0, 0.5],
+              outline: { color: [255, 0, 0, 1], width: 2 }
+            }
+          }));
+          document.getElementById("residentialSignDistrictCheckbox").checked = true;
+          residentialSignDistrictZones.visible = true;
+          residentialSignDistrictBuffer.visible = true;
+        } catch (error) {
+          console.error("Error creating residential sign district buffer:", error);
+          alert("Error creating buffer. Please try again.");
+        } finally {
+          button.disabled = false;
+        }
+      });
+
+      document.getElementById("residentialSignDistrictBufferClearBtn").addEventListener("click", function() {
+        residentialSignDistrictBuffer.removeAll();
+        residentialSignDistrictBufferGeometry = null;
+        document.getElementById("residentialSignDistrictBufferInput").value = "";
       });
 
       document.getElementById("railwayTransitBufferCheckbox").addEventListener("change", function() {
@@ -976,7 +1038,18 @@
         { key: "distTransitShelter", label: "Distance to Transit Shelter (m)" },
         { key: "inVettedArea", label: "Vetted Area", layer: vettedArea },
         { key: "inRoadNetworkBuffer", label: "Road Network Buffer", layer: roadNetwork },
-        { key: "inResidentialSignDistrict", label: "Residential Sign District", layer: residentialSignDistrictBuffer },
+        {
+          key: "inResidentialSignDistrict",
+          label: "Residential Sign District",
+          check: async point => {
+            const zoneQuery = residentialSignDistrictZones.createQuery();
+            zoneQuery.geometry = point;
+            zoneQuery.spatialRelationship = "intersects";
+            const zoneCount = await residentialSignDistrictZones.queryFeatureCount(zoneQuery);
+            return zoneCount > 0 ||
+              (residentialSignDistrictBufferGeometry !== null && geometryEngine.intersects(residentialSignDistrictBufferGeometry, point));
+          }
+        },
         { key: "inRailwayTransit", label: "Railway & Transit", layer: railwayTransitBuffer },
         { key: "inCd1Sites", label: "CD-1 Sites", layer: cd1SitesBuffer },
         { key: "inBusShelter", label: "Bus Shelter", layer: busShelterBuffer },
@@ -1252,8 +1325,9 @@
               zone = "Error";
             }
             
-            const areaResults = await Promise.all(pinResultFields.filter(field => field.layer).map(async field => {
+            const areaResults = await Promise.all(pinResultFields.filter(field => field.layer || field.check).map(async field => {
               try {
+                if (field.check) return [field.key, (await field.check(point)) ? "Yes" : "No"];
                 const count = await field.layer.queryFeatureCount({
                   geometry: point,
                   spatialRelationship: "intersects"

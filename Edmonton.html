@@ -41,6 +41,7 @@
       <button id="searchButton">Search</button>
       <button id="suitabilityButton">Suitability</button>
       <button id="saveLoadButton">Save/Load</button>
+      <button id="home">Home</button>
     </div>
     <div id="mainContent">
       <div id="viewDiv"></div>
@@ -84,7 +85,7 @@
             <div id="zoningFilterOptions"></div>
             <button id="applyZoningFilter">Apply</button>
             <button id="clearZoningFilter">Clear</button>
-            <button id="restrictedZonesFilter">Subject to Restrictions</button>
+            <button id="authorizedZonesFilter">Authorized Zones</button>
           </div>
         </div>
         <div id="searchPanel" class="tool-panel">
@@ -110,6 +111,27 @@
                 </div>
               </div>
             </div>
+            <div style="padding-top: 12px; border-top: 1px solid #ddd;">
+              <button id="suitabilityActivateButton" style="background: #4caf50; color: white; border: none; border-radius: 4px; padding: 8px 16px; cursor: pointer; width: 100%;">Activate</button>
+              <p style="font-size: 11px; color: #666; margin: 6px 0 0;">Shows only the Authorized Zones and opens pin drop. Press again to restore the zoning filter.</p>
+            </div>
+            <div id="suitabilityPinTools" style="display: none; flex-direction: column; gap: 12px;">
+              <div>
+                <div style="font-weight: bold; margin-bottom: 8px;">Pin Drop</div>
+                <p style="font-size: 12px; color: #555; margin-bottom: 8px;">Click on the map to drop pins. Drop as many as you want.</p>
+                <button class="pin-drop-toggle" style="background: #4caf50; color: white; border: none; border-radius: 4px; padding: 8px 16px; cursor: pointer; width: 100%;">Enable Pin Drop</button>
+                <button class="pin-clear-all" style="background: #f44336; color: white; border: none; border-radius: 4px; padding: 8px 16px; cursor: pointer; width: 100%; margin-top: 8px;">Clear All Pins</button>
+                <div class="pin-drop-status" style="margin-top: 8px; padding: 8px; background: #f0f0f0; border-radius: 4px; font-size: 12px; display: none;"></div>
+              </div>
+              <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid #ddd;">
+                <div style="font-weight: bold; margin-bottom: 8px;">Dropped Pins</div>
+                <button class="pin-calculate" style="background: #2196f3; color: white; border: none; border-radius: 4px; padding: 8px 16px; cursor: pointer; width: 100%; margin-bottom: 8px;">Calculate</button>
+                <div style="max-height: 400px; overflow-y: auto; background: #f9f9f9; border: 1px solid #ddd; border-radius: 4px; padding: 8px;">
+                  <div class="pins-list-empty" style="text-align: center; color: #999; font-size: 12px; padding: 20px;">No pins dropped yet</div>
+                  <div class="pins-list" data-suitability="true" style="display: none; flex-direction: column; gap: 8px;"></div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
         <div id="saveLoadPanel" class="tool-panel">
@@ -118,17 +140,18 @@
             <div>
               <div style="font-weight: bold; margin-bottom: 8px;">Pin Drop</div>
               <p style="font-size: 12px; color: #555; margin-bottom: 8px;">Click on the map to drop pins. Drop as many as you want.</p>
-              <button id="enablePinDropButton" style="background: #4caf50; color: white; border: none; border-radius: 4px; padding: 8px 16px; cursor: pointer; width: 100%;">Enable Pin Drop</button>
-              <button id="clearAllPinsButton" style="background: #f44336; color: white; border: none; border-radius: 4px; padding: 8px 16px; cursor: pointer; width: 100%; margin-top: 8px;">Clear All Pins</button>
-              <div id="pinDropStatus" style="margin-top: 8px; padding: 8px; background: #f0f0f0; border-radius: 4px; font-size: 12px; display: none;"></div>
+              <button class="pin-drop-toggle" style="background: #4caf50; color: white; border: none; border-radius: 4px; padding: 8px 16px; cursor: pointer; width: 100%;">Enable Pin Drop</button>
+              <button class="pin-clear-all" style="background: #f44336; color: white; border: none; border-radius: 4px; padding: 8px 16px; cursor: pointer; width: 100%; margin-top: 8px;">Clear All Pins</button>
+              <div class="pin-drop-status" style="margin-top: 8px; padding: 8px; background: #f0f0f0; border-radius: 4px; font-size: 12px; display: none;"></div>
             </div>
             <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid #ddd;">
               <div style="font-weight: bold; margin-bottom: 8px;">Dropped Pins</div>
-              <button id="calculatePinsButton" style="background: #2196f3; color: white; border: none; border-radius: 4px; padding: 8px 16px; cursor: pointer; width: 100%; margin-bottom: 8px;">Calculate</button>
-              <div id="pinsListContainer" style="max-height: 400px; overflow-y: auto; background: #f9f9f9; border: 1px solid #ddd; border-radius: 4px; padding: 8px;">
-                <div id="pinsListEmpty" style="text-align: center; color: #999; font-size: 12px; padding: 20px;">No pins dropped yet</div>
-                <div id="pinsList" style="display: none; flex-direction: column; gap: 8px;"></div>
+              <button class="pin-calculate" style="background: #2196f3; color: white; border: none; border-radius: 4px; padding: 8px 16px; cursor: pointer; width: 100%; margin-bottom: 8px;">Calculate</button>
+              <div style="max-height: 400px; overflow-y: auto; background: #f9f9f9; border: 1px solid #ddd; border-radius: 4px; padding: 8px;">
+                <div class="pins-list-empty" style="text-align: center; color: #999; font-size: 12px; padding: 20px;">No pins dropped yet</div>
+                <div class="pins-list" style="display: none; flex-direction: column; gap: 8px;"></div>
               </div>
+
               <button id="saveCSVButton" style="background: #4caf50; color: white; border: none; border-radius: 4px; padding: 8px 16px; cursor: pointer; width: 100%; margin-top: 8px;">Save as CSV</button>
               <button id="loadCSVButton" style="background: #ff9800; color: white; border: none; border-radius: 4px; padding: 8px 16px; cursor: pointer; width: 100%; margin-top: 8px;">Load CSV</button>
               <input type="file" id="csvFileInput" accept=".csv" style="display: none;">
@@ -139,6 +162,9 @@
     </div>
   </div>
   <script>
+    document.getElementById('home').addEventListener('click', function() {
+      window.location.href = 'index.html';
+    });
     require([
   "esri/Map", "esri/views/MapView", "esri/layers/GeoJSONLayer", "esri/widgets/ScaleBar",
   "esri/widgets/BasemapToggle", "esri/widgets/DistanceMeasurement2D", "esri/widgets/AreaMeasurement2D",
@@ -150,9 +176,9 @@
   geometryEngine, Graphic, locator, Point, webMercatorUtils
     ) {
       // raw.githubusercontent.com sends CORS headers; github.com/.../raw/ links do not work in browsers
-      const DATA_BASE = "https://raw.githubusercontent.com/Link0923/Edmonton/main/";
+      const DATA_BASE = "https://raw.githubusercontent.com/Shannon-s-Org/Atlas_2/main/Edmonton/";
       // The parcels file is stored with Git LFS, which raw.githubusercontent.com serves only as a pointer stub
-      const PARCELS_URL = "https://media.githubusercontent.com/media/Link0923/Edmonton/main/Edmonton_Parcels.geojson";
+      const PARCELS_URL = "https://raw.githubusercontent.com/Shannon-s-Org/Atlas_2/main/Edmonton/Edmonton_Parcels.geojson";
 
       const civicArea = new GeoJSONLayer({
         url: DATA_BASE + "Edmonton_Civic_Boundary.geojson",
@@ -273,6 +299,14 @@
         popupTemplate: roadPopup,
         renderer: roadRenderer("#FF8C00", 3)
       });
+      const collector = new GeoJSONLayer({
+        url: DATA_BASE + "Edmonton_Collector_roads.geojson",
+        title: "Collector",
+        visible: false,
+        outFields: ["STREET_NAME_FULL"],
+        popupTemplate: roadPopup,
+        renderer: roadRenderer("#FFD700", 2)
+      });
 
       // Parcels only draw at 1:2000 or closer (about a 2000 ft wide view)
       const PARCEL_MIN_SCALE = 2000;
@@ -335,8 +369,9 @@
       const mapLayers = [
         { layer: edmontonZoning, label: "Edmonton Zoning Overlay" },
         { layer: parcels, label: "Parcels (visible when zoomed in at 20M scale)" },
-        { layer: majorArterial, label: "Major Arterial" },
-        { layer: arterial, label: "Arterial" },
+        { layer: majorArterial, label: "Major Arterial Roads" },
+        { layer: arterial, label: "Arterial Roads" },
+        { layer: collector, label: "Collector Roads" },
         { layer: provincialHighways, label: "Provincial Highways" },
         { layer: civicArea, label: "Civic Center Area" }
       ];
@@ -375,6 +410,7 @@
       map.add(edmontonZoning);
       map.add(civicArea);
       map.add(provincialHighways);
+      map.add(collector);
       map.add(arterial);
       map.add(majorArterial);
       map.add(pinsBuffer);
@@ -515,9 +551,16 @@
       // Zoning is filtered by the legend groups and the zone filter together
       let legendClause = null;
       let filterClause = null;
+      // While Suitability is active only the Authorized Zones are shown; the legend and zone filter are kept and come back afterwards
+      let suitabilityActive = false;
+      const authorizedZones = ["CG", "CB", "BE", "IM", "IH"];
       const sqlList = values => values.map(v => `'${String(v).replace(/'/g, "''")}'`).join(",");
 
       function updateZoningDefinitionExpression() {
+        if (suitabilityActive) {
+          edmontonZoning.definitionExpression = `ZONING IN (${sqlList(authorizedZones)})`;
+          return;
+        }
         const clauses = [legendClause, filterClause].filter(Boolean);
         edmontonZoning.definitionExpression = clauses.length > 0 ? clauses.join(" AND ") : "1=1";
       }
@@ -578,7 +621,7 @@
         if (!layersLegend) layersLegend = new Legend({
           view: view,
           container: "layersLegendContainer",
-          layerInfos: [majorArterial, arterial, provincialHighways, civicArea].map(layer => ({ layer }))
+          layerInfos: [majorArterial, arterial, collector, provincialHighways, civicArea].map(layer => ({ layer }))
         });
       });
 
@@ -709,8 +752,6 @@
         }).catch(error => console.error("Error loading zoning filter options:", error));
       }
 
-      // Zones that are subject to restrictions
-      const restrictedZones = ["CG", "CB", "BE", "IM", "IH"];
       // Zones the filter currently selects when set by a preset button; used to tick boxes that render later
       let selectedFilterZones = null;
       function syncFilterChecks() {
@@ -726,9 +767,9 @@
         updateZoningDefinitionExpression();
       }
 
-      function applyRestrictedZonesFilter() {
-        selectedFilterZones = restrictedZones;
-        filterClause = `ZONING IN (${sqlList(restrictedZones)})`;
+      function applyAuthorizedZonesFilter() {
+        selectedFilterZones = authorizedZones;
+        filterClause = `ZONING IN (${sqlList(authorizedZones)})`;
         syncFilterChecks();
         updateZoningDefinitionExpression();
       }
@@ -742,7 +783,21 @@
 
       document.getElementById("applyZoningFilter").addEventListener("click", applyZoningFilter);
       document.getElementById("clearZoningFilter").addEventListener("click", clearZoningFilter);
-      document.getElementById("restrictedZonesFilter").addEventListener("click", applyRestrictedZonesFilter);
+      document.getElementById("authorizedZonesFilter").addEventListener("click", applyAuthorizedZonesFilter);
+
+      // Suitability: Activate shows only the Authorized Zones and reveals the pin drop tools; pressing again restores the filter
+      document.getElementById("suitabilityActivateButton").addEventListener("click", function() {
+        suitabilityActive = !suitabilityActive;
+        if (suitabilityActive && !edmontonZoning.visible) {
+          EdmontonLayerButton = true;
+          edmontonZoning.visible = true;
+          document.getElementById("EdmontonLayerButton").textContent = "Hide Edmonton Zoning";
+        }
+        updateZoningDefinitionExpression();
+        document.getElementById("suitabilityPinTools").style.display = suitabilityActive ? "flex" : "none";
+        this.textContent = suitabilityActive ? "Deactivate" : "Activate";
+        this.style.background = suitabilityActive ? "#ff9800" : "#4caf50";
+      });
       document.getElementById("filterButton").addEventListener("click", updateZoningFilterOptions);
 
       // Function to create buffer
@@ -819,6 +874,7 @@
         { key: "zone", label: "Zone" },
         { key: "distBillboard", label: "Distance to Billboard (m)" },
         { key: "distArterial", label: "Distance to Arterial (m)" },
+        { key: "distCollector", label: "Distance to Collector (m)" },
         { key: "distMajorArterial", label: "Distance to Major Arterial (m)" },
         { key: "distProvincialHwy", label: "Distance to Provincial Highway (m)" },
         { key: "inCivicArea", label: "Civic Center Area", layer: civicArea }
@@ -841,24 +897,68 @@
         return { title: "User Pin #{id}", content: [{ type: "fields", fieldInfos: fields }] };
       }
 
+      // The Suitability and Save/Load panels share one set of pins, so these controls are found by class and updated together
+      function setPinStatus(text, background, color, root = document) {
+        root.querySelectorAll(".pin-drop-status").forEach(el => {
+          el.style.display = "block";
+          el.textContent = text;
+          if (background) el.style.background = background;
+          if (color) el.style.color = color;
+        });
+      }
+
+      // Suitability checks shown only in the Suitability panel's pin list
+      const ADJACENT_ROAD_M = 50;
+      const BILLBOARD_SPACING_M = 100;
+      // Alberta requires provincial approval for development within 300 m of a provincial highway
+      const PROVINCIAL_HWY_M = 300;
+      const suitabilityQuestions = [
+        { key: "suitZoning", text: `Is it in the permitted zoning? (${authorizedZones.join(", ")})` },
+        { key: "suitRoad", text: `Is it adjacent to Major Arterial, Arterial or Collector? (within ${ADJACENT_ROAD_M} m)` },
+        { key: "suitSpacing", text: `Is it ${BILLBOARD_SPACING_M}m away from another billboard?` },
+        { key: "suitCivic", text: "Is it in the designated civic centre area?", invertColors: true },
+        { key: "suitProvincial", text: `Provincial Permissions? (within ${PROVINCIAL_HWY_M} m of a provincial highway)`, invertColors: true }
+      ];
+      const suitabilityAnswerStyles = {
+        Yes: "background: #e8f5e9; color: #2e7d32; border: 1px solid #66bb6a;",
+        No: "background: #ffebee; color: #c62828; border: 1px solid #ef5350;",
+        Error: "background: #eeeeee; color: #666; border: 1px solid #bbb;"
+      };
+
+      function suitabilityHtml(attrs) {
+        if (attrs.suitZoning === undefined) return "";
+        return `
+          <div style="margin-top: 6px; padding-top: 6px; border-top: 1px solid #eee; display: flex; flex-direction: column; gap: 6px;">
+            ${suitabilityQuestions.map(({ key, text, invertColors }) => {
+              const answer = attrs[key] in suitabilityAnswerStyles ? attrs[key] : "Error";
+              // Most questions are green for Yes; a question with invertColors is red for Yes and green for No
+              const colorKey = invertColors && answer !== "Error" ? (answer === "Yes" ? "No" : "Yes") : answer;
+              return `<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                <span style="color: #333;">${escapeHtml(text)}</span>
+                <span style="${suitabilityAnswerStyles[colorKey]} font-weight: bold; border-radius: 3px; padding: 2px 10px; min-width: 28px; text-align: center;">${answer}</span>
+              </div>`;
+            }).join("")}
+          </div>
+        `;
+      }
+
       function updatePinsList() {
-        const pinsListContainer = document.getElementById("pinsList");
-        const pinsListEmpty = document.getElementById("pinsListEmpty");
+        const pinsListContainers = document.querySelectorAll(".pins-list");
+        const pinsListEmptyEls = document.querySelectorAll(".pins-list-empty");
         const allGraphics = userPinsLayer.graphics.toArray();
         const graphics = allGraphics.filter(g => g.attributes.id);
         
         if (graphics.length === 0) {
-          pinsListEmpty.style.display = "block";
-          pinsListContainer.style.display = "none";
+          pinsListEmptyEls.forEach(el => el.style.display = "block");
+          pinsListContainers.forEach(el => el.style.display = "none");
           return;
         }
         
         graphics.sort((a, b) => a.attributes.id - b.attributes.id);
         
-        pinsListEmpty.style.display = "none";
-        pinsListContainer.style.display = "flex";
+        pinsListEmptyEls.forEach(el => el.style.display = "none");
         
-        pinsListContainer.innerHTML = graphics.map(graphic => {
+        const buildListHtml = withSuitability => graphics.map(graphic => {
           const attrs = graphic.attributes;
           const lat = attrs.latitude.toFixed(6);
           const lon = attrs.longitude.toFixed(6);
@@ -883,11 +983,17 @@
               <div style="color: #555; line-height: 1.4;">
                 <div><strong>Lat:</strong> ${lat}</div>
                 <div><strong>Lon:</strong> ${lon}</div>
+                ${withSuitability ? suitabilityHtml(attrs) : ""}
                 ${calculatedInfo}
               </div>
             </div>
           `;
         }).join("");
+        const listHtml = { plain: buildListHtml(false), suitability: buildListHtml(true) };
+        pinsListContainers.forEach(el => {
+          el.style.display = "flex";
+          el.innerHTML = el.dataset.suitability ? listHtml.suitability : listHtml.plain;
+        });
       }
       
       window.removePinById = function(id) {
@@ -900,26 +1006,20 @@
             userPinsLayer.remove(labelToRemove);
           }
           updatePinsList();
-          const statusDiv = document.getElementById("pinDropStatus");
-          statusDiv.style.display = "block";
-          statusDiv.textContent = `Pin #${id} removed. Total pins: ${userPinsLayer.graphics.filter(g => g.attributes.id).length}`;
-          statusDiv.style.background = "#fff3e0";
-          statusDiv.style.color = "#e65100";
+          setPinStatus(`Pin #${id} removed. Total pins: ${userPinsLayer.graphics.filter(g => g.attributes.id).length}`, "#fff3e0", "#e65100");
         }
       };
 
-      document.getElementById("enablePinDropButton").addEventListener("click", function() {
+      function togglePinDrop() {
         pinDropEnabled = !pinDropEnabled;
-        const statusDiv = document.getElementById("pinDropStatus");
-        const button = this;
+        const buttons = document.querySelectorAll(".pin-drop-toggle");
         
         if (pinDropEnabled) {
-          button.textContent = "Disable Pin Drop";
-          button.style.background = "#ff9800";
-          statusDiv.style.display = "block";
-          statusDiv.textContent = "Pin drop enabled! Click on the map to place pins.";
-          statusDiv.style.background = "#e8f5e9";
-          statusDiv.style.color = "#2e7d32";
+          buttons.forEach(button => {
+            button.textContent = "Disable Pin Drop";
+            button.style.background = "#ff9800";
+          });
+          setPinStatus("Pin drop enabled! Click on the map to place pins.", "#e8f5e9", "#2e7d32");
           
           pinDropHandler = view.on("click", function(event) {
             event.stopPropagation();
@@ -971,36 +1071,32 @@
             userPinsLayer.add(pinGraphic);
             userPinsLayer.add(labelGraphic);
             const pinCount = userPinsLayer.graphics.filter(g => g.attributes.id).length;
-            statusDiv.textContent = `Pin #${pinCounter} added! Total pins: ${pinCount}`;
+            setPinStatus(`Pin #${pinCounter} added! Total pins: ${pinCount}`);
             updatePinsList();
           });
         } else {
-          button.textContent = "Enable Pin Drop";
-          button.style.background = "#4caf50";
-          statusDiv.style.display = "block";
-          statusDiv.textContent = "Pin drop disabled.";
-          statusDiv.style.background = "#fff3e0";
-          statusDiv.style.color = "#e65100";
+          buttons.forEach(button => {
+            button.textContent = "Enable Pin Drop";
+            button.style.background = "#4caf50";
+          });
+          setPinStatus("Pin drop disabled.", "#fff3e0", "#e65100");
           
           if (pinDropHandler) {
             pinDropHandler.remove();
             pinDropHandler = null;
           }
         }
-      });
+      }
+      document.querySelectorAll(".pin-drop-toggle").forEach(button => button.addEventListener("click", togglePinDrop));
 
-      document.getElementById("clearAllPinsButton").addEventListener("click", function() {
+      document.querySelectorAll(".pin-clear-all").forEach(button => button.addEventListener("click", function() {
         userPinsLayer.removeAll();
         pinCounter = 0;
         updatePinsList();
-        const statusDiv = document.getElementById("pinDropStatus");
-        statusDiv.style.display = "block";
-        statusDiv.textContent = "All pins cleared!";
-        statusDiv.style.background = "#ffebee";
-        statusDiv.style.color = "#c62828";
-      });
+        setPinStatus("All pins cleared!", "#ffebee", "#c62828");
+      }));
 
-      document.getElementById("calculatePinsButton").addEventListener("click", async function() {
+      async function calculatePins() {
         const allGraphics = userPinsLayer.graphics.toArray();
         const graphics = allGraphics.filter(g => g.attributes.id);
         
@@ -1009,10 +1105,12 @@
           return;
         }
         
-        const button = this;
-        button.disabled = true;
-        button.textContent = "Calculating...";
-        button.style.background = "#90caf9";
+        const setCalculating = busy => document.querySelectorAll(".pin-calculate").forEach(button => {
+          button.disabled = busy;
+          button.textContent = busy ? "Calculating..." : "Calculate";
+          button.style.background = busy ? "#90caf9" : "#2196f3";
+        });
+        setCalculating(true);
         
         try {
           let hasErrors = false;
@@ -1094,9 +1192,10 @@
             return Number.isFinite(distance) ? distance.toFixed(2) : "None found";
           }
 
-          const [arterialFeatures, majorArterialFeatures, highwayFeatures] = await Promise.all([
+          const [arterialFeatures, majorArterialFeatures, collectorFeatures, highwayFeatures] = await Promise.all([
             getLineFeatures(arterial),
             getLineFeatures(majorArterial),
+            getLineFeatures(collector),
             getLineFeatures(provincialHighways)
           ]);
 
@@ -1121,6 +1220,7 @@
             }
             
             let zone = "N/A";
+            let zoneCode = "";
             try {
               const zoneResult = await edmontonZoning.queryFeatures({
                 geometry: point,
@@ -1130,6 +1230,7 @@
               });
               if (zoneResult.features.length > 0) {
                 const { ZONING, DESCRIPTION } = zoneResult.features[0].attributes;
+                zoneCode = ZONING || "";
                 zone = ZONING ? `${ZONING}${DESCRIPTION ? " - " + DESCRIPTION : ""}` : "N/A";
               }
             } catch (e) {
@@ -1159,30 +1260,47 @@
             graphic.attributes.distArterial = nearestLineDistance(point, arterialFeatures);
             graphic.attributes.distMajorArterial = nearestLineDistance(point, majorArterialFeatures);
             graphic.attributes.distProvincialHwy = nearestLineDistance(point, highwayFeatures);
+            graphic.attributes.distCollector = nearestLineDistance(point, collectorFeatures);
             areaResults.forEach(([key, value]) => graphic.attributes[key] = value);
+
+            // Suitability answers: "Yes" / "No", or "Error" when a lookup failed
+            const roadDistances = [
+              graphic.attributes.distMajorArterial,
+              graphic.attributes.distArterial,
+              graphic.attributes.distCollector
+            ];
+            const roadMeters = roadDistances.map(parseFloat).filter(Number.isFinite);
+            const billboardMeters = parseFloat(graphic.attributes.distBillboard);
+            graphic.attributes.suitZoning = zone === "Error" ? "Error" : (authorizedZones.includes(zoneCode) ? "Yes" : "No");
+            graphic.attributes.suitRoad = roadMeters.some(d => d <= ADJACENT_ROAD_M) ? "Yes" : (roadDistances.includes("Error") ? "Error" : "No");
+            graphic.attributes.suitSpacing = graphic.attributes.distBillboard === "None found" ? "Yes"
+              : Number.isFinite(billboardMeters) ? (billboardMeters >= BILLBOARD_SPACING_M ? "Yes" : "No") : "Error";
+            graphic.attributes.suitCivic = ["Yes", "No"].includes(graphic.attributes.inCivicArea) ? graphic.attributes.inCivicArea : "Error";
+            const highwayMeters = parseFloat(graphic.attributes.distProvincialHwy);
+            graphic.attributes.suitProvincial = graphic.attributes.distProvincialHwy === "None found" ? "No"
+              : Number.isFinite(highwayMeters) ? (highwayMeters <= PROVINCIAL_HWY_M ? "Yes" : "No") : "Error";
             
             graphic.popupTemplate = pinPopupTemplate(true);
           }
           
           updatePinsList();
           
-          const statusDiv = document.getElementById("pinDropStatus");
-          statusDiv.style.display = "block";
-          statusDiv.textContent = hasErrors
-            ? "Calculation completed with errors. Check the results and console for details."
-            : "Calculation complete for all pins!";
-          statusDiv.style.background = hasErrors ? "#fff3e0" : "#e3f2fd";
-          statusDiv.style.color = hasErrors ? "#e65100" : "#1565c0";
+          setPinStatus(
+            hasErrors
+              ? "Calculation completed with errors. Check the results and console for details."
+              : "Calculation complete for all pins!",
+            hasErrors ? "#fff3e0" : "#e3f2fd",
+            hasErrors ? "#e65100" : "#1565c0"
+          );
           
         } catch (error) {
           console.error("Error during calculation:", error);
           alert("An error occurred during calculation. Check console for details.");
         } finally {
-          button.disabled = false;
-          button.textContent = "Calculate";
-          button.style.background = "#2196f3";
+          setCalculating(false);
         }
-      });
+      }
+      document.querySelectorAll(".pin-calculate").forEach(button => button.addEventListener("click", calculatePins));
 
       document.getElementById("saveCSVButton").addEventListener("click", function() {
         const allGraphics = userPinsLayer.graphics.toArray();
@@ -1227,11 +1345,7 @@
         document.body.removeChild(link);
         setTimeout(() => URL.revokeObjectURL(url), 0);
         
-        const statusDiv = document.getElementById("pinDropStatus");
-        statusDiv.style.display = "block";
-        statusDiv.textContent = `CSV file saved: ${filename}`;
-        statusDiv.style.background = "#e8f5e9";
-        statusDiv.style.color = "#2e7d32";
+        setPinStatus(`CSV file saved: ${filename}`, "#e8f5e9", "#2e7d32", document.getElementById("saveLoadPanel"));
       });
 
       document.getElementById("loadCSVButton").addEventListener("click", function() {
@@ -1398,11 +1512,10 @@
             updatePinsList();
 
             // Show confirmation
-            const statusDiv = document.getElementById("pinDropStatus");
-            statusDiv.style.display = "block";
-            statusDiv.textContent = `Loaded ${loadedCount} pins from CSV. ${existingPinData.length > 0 ? `Existing ${existingPinData.length} pin(s) renumbered from #${loadedCount + 1} to #${newPinId}.` : ''}`;
-            statusDiv.style.background = "#e8f5e9";
-            statusDiv.style.color = "#2e7d32";
+            setPinStatus(
+              `Loaded ${loadedCount} pins from CSV. ${existingPinData.length > 0 ? `Existing ${existingPinData.length} pin(s) renumbered from #${loadedCount + 1} to #${newPinId}.` : ''}`,
+              "#e8f5e9", "#2e7d32", document.getElementById("saveLoadPanel")
+            );
 
           } catch (error) {
             console.error("Error loading CSV:", error);
