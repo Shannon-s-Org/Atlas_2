@@ -1,0 +1,1617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Shannon Webmap Tool for Saskatoon</title>
+  <link rel="stylesheet" href="https://js.arcgis.com/4.32/esri/themes/light/main.css" />
+  <script src="https://js.arcgis.com/4.32/"></script>
+  <style>
+    html, body, #viewDiv { margin: 0; padding: 0; height: 100%; width: 100%; }
+    body { box-sizing: border-box; }
+    #appContainer { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
+    #toolbox { display: flex; flex-direction: row; align-items: center; background: #fff; border-bottom: 1px solid #ccc; padding: 4px 8px; gap: 8px; z-index: 10; height: 44px; min-height: 36px; max-height: 48px; box-shadow: 0 2px 4px rgba(0,0,0,0.03); position: relative; }
+    #toolbox button { background: #f8f8f8; border: 1px solid #ccc; border-radius: 4px; padding: 6px 14px; font-size: 14px; cursor: pointer; transition: background 0.2s; }
+    #toolbox button.active, #toolbox button:focus { background: #e0eaff; border-color: #7dafff; outline: none; }
+    #mainContent { flex: 1; display: flex; flex-direction: row; min-height: 0; min-width: 0; }
+    #viewDiv { flex: 1; min-width: 0; min-height: 0; position: relative; z-index: 1; }
+  #manipulator { width: 420px; max-width: 90vw; background: #fff; border-left: 1px solid #ccc; box-shadow: -2px 0 6px rgba(0,0,0,0.04); display: none; flex-direction: column; align-items: stretch; padding: 0; z-index: 10; min-width: 300px; transition: width 0.2s; overflow-y: auto; }
+    .tool-panel, .dialog-panel { display: none; flex: 0 0 auto; padding: 16px 14px 14px 14px; border-bottom: 1px solid #eee; background: #fff; }
+    .tool-panel.active, .dialog-panel.active { display: block; }
+    .dialog-panel { background: #f7faff; border-left: 4px solid #7dafff; margin-bottom: 8px; }
+    .panel-title { font-weight: bold; font-size: 16px; margin-bottom: 8px; color: #1a3a5b; }
+    @media (max-width: 900px) { #manipulator { width: 200px; min-width: 120px; } #toolbox { font-size: 13px; } }
+    #legendContainer_2, #pinsLegendContainer, #zoningFilterOptions { max-width: 100%; min-width: 250px; max-height: 350px; overflow-y: auto; overflow-x: auto; }
+    #filterContainer label { display: block; }
+    #layerToggles label { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-weight: bold; }
+    #transparencyContainer label { font-weight: bold; }
+    #transparencyContainer input[type="range"] { width: 100%; }
+  </style>
+</head>
+<body>
+  <div id="appContainer">
+    <div id="toolbox">
+      <button id="measureButton">Measure</button>
+      <button id="layersButton">Layers</button>
+      <button id="transparencyButton">Zone Transparency</button>
+      <button id="pinsButton">Billboard Pins</button>
+      <button id="filterButton">Filter by Zone</button>
+      <button id="SaskatoonLayerButton">Hide Saskatoon Zoning</button>
+      <button id="legendToggleButton2">Open Saskatoon Zoning Legend</button>
+      <button id="searchButton">Search</button>
+      <button id="suitabilityButton">Suitability</button>
+      <button id="saveLoadButton">Save/Load</button>
+      <button id="home">Home</button>
+    </div>
+    <div id="mainContent">
+      <div id="viewDiv"></div>
+      <div id="manipulator">
+        <div id="measurePanel" class="tool-panel">
+          <div class="panel-title">Measure</div>
+          <p>Click on the map to start measuring distance.</p>
+        </div>
+        <div id="measureResultPanel" class="dialog-panel">
+          <div class="panel-title">Measurement Results</div>
+          <div id="measureResults"></div>
+        </div>
+        <div id="layersPanel" class="tool-panel">
+          <div class="panel-title">Layers</div>
+          <div id="layerToggles"></div>
+        </div>
+        <div id="transparencyPanel" class="tool-panel">
+          <div class="panel-title">Saskatoon Zoning</div>
+          <div id="transparencyContainer2">
+            <label for="opacitySlider2">Saskatoon Zoning Opacity: <span id="opacityValue2">1</span></label>
+            <input type="range" id="opacitySlider2" min="0" max="1" step="0.1" value="1" />
+          </div>
+          <div id="transparencyContainer3" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #ddd;">
+            <label for="opacitySlider3">Parcels Opacity: <span id="opacityValue3">1</span></label>
+            <input type="range" id="opacitySlider3" min="0" max="1" step="0.1" value="1" />
+          </div>
+          <div id="transparencyContainer4" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #ddd;">
+            <label for="opacitySlider4">Auto Mall Roadway Opacity: <span id="opacityValue4">1</span></label>
+            <input type="range" id="opacitySlider4" min="0" max="1" step="0.1" value="1" />
+          </div>
+          <div id="transparencyContainer5" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #ddd;">
+            <label for="opacitySlider5">Natural Area Setback Buffer Opacity: <span id="opacityValue5">1</span></label>
+            <input type="range" id="opacitySlider5" min="0" max="1" step="0.1" value="1" />
+          </div>
+          <div id="transparencyContainer6" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #ddd;">
+            <label for="opacitySlider6">Residential buffer Opacity: <span id="opacityValue6">1</span></label>
+            <input type="range" id="opacitySlider6" min="0" max="1" step="0.1" value="1" />
+          </div>
+          <div id="transparencyContainer7" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #ddd;">
+            <label for="opacitySlider7">Vetted Area Opacity: <span id="opacityValue7">1</span></label>
+            <input type="range" id="opacitySlider7" min="0" max="1" step="0.1" value="1" />
+          </div>
+        </div>
+        <div id="zoningLegendPanel" class="tool-panel">
+          <div class="panel-title">Saskatoon Zoning Group Legend</div>
+          <div id="legendContainer_2"></div>
+        </div>
+        <div id="pinsPanel" class="tool-panel">
+          <div class="panel-title">Billboard Pins Legend</div>
+          <button id="togglePinsLayerButton">Hide</button>
+          <button id="togglePinArrowsButton">Hide Arrows</button>
+          <div id="pinsLegendContainer"></div>
+        </div>
+        <div id="filterPanel" class="tool-panel">
+          <div class="panel-title">Filter by Zone</div>
+          <div id="filterContainer">
+            <strong>Select Saskatoon zone:</strong>
+            <div id="zoningFilterOptions"></div>
+            <button id="applyZoningFilter">Apply</button>
+            <button id="clearZoningFilter">Clear</button>
+            <button id="authorizedZonesFilter">Authorized Zones</button>
+          </div>
+        </div>
+        <div id="searchPanel" class="tool-panel">
+          <div class="panel-title">Search</div>
+          <div id="searchWidget"></div>
+        </div>
+        <div id="suitabilityPanel" class="tool-panel">
+          <div class="panel-title">Suitability Layers</div>
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <div>
+              <div style="font-weight: bold; margin-bottom: 4px;">Billboard Pins Buffer</div>
+              <div style="margin-left: 28px; margin-top: 4px;">
+                <label style="font-size: 11px; color: #555;">Opacity: <span id="pinsBufferOpacityValue">1.0</span></label>
+                <input type="range" id="pinsBufferOpacitySlider" min="0" max="1" step="0.1" value="1.0" style="width: 100%;">
+              </div>
+              <div style="margin-left: 28px; margin-top: 8px; padding: 8px; background: #f9f9f9; border: 1px solid #ddd; border-radius: 4px;">
+                <label style="font-size: 11px; font-weight: bold; color: #333;">Current Regultaion is 200 Meters</label>
+                <div style="display: flex; gap: 4px; align-items: center; margin-top: 4px;">
+                  <input type="number" id="pinsBufferInput" placeholder="Buffer (m)" min="0" step="1" style="width: 90px; padding: 4px; font-size: 12px; border: 1px solid #ccc; border-radius: 3px;">
+                  <span style="font-size: 11px; color: #666;">m</span>
+                  <button id="pinsBufferBtn" style="padding: 4px 8px; font-size: 11px; cursor: pointer; background: #e8f5e8; border: 1px solid #4caf50; border-radius: 3px;">Apply</button>
+                  <button id="pinsBufferClearBtn" style="padding: 4px 8px; font-size: 11px; cursor: pointer; background: #ffeaea; border: 1px solid #f44336; border-radius: 3px;">Clear</button>
+                </div>
+              </div>
+            </div>
+            <div style="padding-top: 12px; border-top: 1px solid #ddd;">
+              <div style="font-weight: bold; margin-bottom: 4px;">Parcel Setback Buffer</div>
+              <div style="margin-left: 28px; margin-top: 4px;">
+                <label style="font-size: 11px; color: #555;">Opacity: <span id="parcelsBufferOpacityValue">1.0</span></label>
+                <input type="range" id="parcelsBufferOpacitySlider" min="0" max="1" step="0.1" value="1.0" style="width: 100%;">
+              </div>
+              <div style="margin-left: 28px; margin-top: 8px; padding: 8px; background: #f9f9f9; border: 1px solid #ddd; border-radius: 4px;">
+                <label style="font-size: 11px; font-weight: bold; color: #333;">Current Regultaion is 3 Meters</label>
+                <div style="display: flex; gap: 4px; align-items: center; margin-top: 4px;">
+                  <input type="number" id="parcelsBufferInput" placeholder="Setback (m)" min="0" step="1" style="width: 90px; padding: 4px; font-size: 12px; border: 1px solid #ccc; border-radius: 3px;">
+                  <span style="font-size: 11px; color: #666;">m</span>
+                  <button id="parcelsBufferBtn" style="padding: 4px 8px; font-size: 11px; cursor: pointer; background: #e8f5e8; border: 1px solid #4caf50; border-radius: 3px;">Apply</button>
+                  <button id="parcelsBufferClearBtn" style="padding: 4px 8px; font-size: 11px; cursor: pointer; background: #ffeaea; border: 1px solid #f44336; border-radius: 3px;">Clear</button>
+                </div>
+              </div>
+            </div>
+            <div style="padding-top: 12px; border-top: 1px solid #ddd;">
+              <div style="font-weight: bold; margin-bottom: 4px;">Auto Mall Roadway Buffer</div>
+              <div style="margin-left: 28px; margin-top: 4px;">
+                <label style="font-size: 11px; color: #555;">Opacity: <span id="autoRoadsBufferOpacityValue">1.0</span></label>
+                <input type="range" id="autoRoadsBufferOpacitySlider" min="0" max="1" step="0.1" value="1.0" style="width: 100%;">
+              </div>
+              <div style="margin-left: 28px; margin-top: 8px; padding: 8px; background: #f9f9f9; border: 1px solid #ddd; border-radius: 4px;">
+                <label style="font-size: 11px; font-weight: bold; color: #333;">Current Regulation is 150 Meters</label>
+                <div style="display: flex; gap: 4px; align-items: center; margin-top: 4px;">
+                  <input type="number" id="autoRoadsBufferInput" placeholder="Buffer (m)" min="0" step="1" style="width: 90px; padding: 4px; font-size: 12px; border: 1px solid #ccc; border-radius: 3px;">
+                  <span style="font-size: 11px; color: #666;">m</span>
+                  <button id="autoRoadsBufferBtn" style="padding: 4px 8px; font-size: 11px; cursor: pointer; background: #e8f5e8; border: 1px solid #4caf50; border-radius: 3px;">Apply</button>
+                  <button id="autoRoadsBufferClearBtn" style="padding: 4px 8px; font-size: 11px; cursor: pointer; background: #ffeaea; border: 1px solid #f44336; border-radius: 3px;">Clear</button>
+                </div>
+              </div>
+            </div>
+            <div style="padding-top: 12px; border-top: 1px solid #ddd;">
+              <button id="suitabilityActivateButton" style="background: #4caf50; color: white; border: none; border-radius: 4px; padding: 8px 16px; cursor: pointer; width: 100%;">Activate</button>
+              <p style="font-size: 11px; color: #666; margin: 6px 0 0;">Shows only the Authorized Zones and opens pin drop. Press again to restore the zoning filter.</p>
+            </div>
+            <div id="suitabilityPinTools" style="display: none; flex-direction: column; gap: 12px;">
+              <div>
+                <div style="font-weight: bold; margin-bottom: 8px;">Pin Drop</div>
+                <p style="font-size: 12px; color: #555; margin-bottom: 8px;">Click on the map to drop pins. Drop as many as you want.</p>
+                <button class="pin-drop-toggle" style="background: #4caf50; color: white; border: none; border-radius: 4px; padding: 8px 16px; cursor: pointer; width: 100%;">Enable Pin Drop</button>
+                <button class="pin-clear-all" style="background: #f44336; color: white; border: none; border-radius: 4px; padding: 8px 16px; cursor: pointer; width: 100%; margin-top: 8px;">Clear All Pins</button>
+                <div class="pin-drop-status" style="margin-top: 8px; padding: 8px; background: #f0f0f0; border-radius: 4px; font-size: 12px; display: none;"></div>
+              </div>
+              <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid #ddd;">
+                <div style="font-weight: bold; margin-bottom: 8px;">Dropped Pins</div>
+                <button class="pin-calculate" style="background: #2196f3; color: white; border: none; border-radius: 4px; padding: 8px 16px; cursor: pointer; width: 100%; margin-bottom: 8px;">Calculate</button>
+                <div style="max-height: 400px; overflow-y: auto; background: #f9f9f9; border: 1px solid #ddd; border-radius: 4px; padding: 8px;">
+                  <div class="pins-list-empty" style="text-align: center; color: #999; font-size: 12px; padding: 20px;">No pins dropped yet</div>
+                  <div class="pins-list" data-suitability="true" style="display: none; flex-direction: column; gap: 8px;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="saveLoadPanel" class="tool-panel">
+          <div class="panel-title">Save/Load Tools</div>
+          <div style="display: flex; flex-direction: column; gap: 12px;">
+            <div>
+              <div style="font-weight: bold; margin-bottom: 8px;">Pin Drop</div>
+              <p style="font-size: 12px; color: #555; margin-bottom: 8px;">Click on the map to drop pins. Drop as many as you want.</p>
+              <button class="pin-drop-toggle" style="background: #4caf50; color: white; border: none; border-radius: 4px; padding: 8px 16px; cursor: pointer; width: 100%;">Enable Pin Drop</button>
+              <button class="pin-clear-all" style="background: #f44336; color: white; border: none; border-radius: 4px; padding: 8px 16px; cursor: pointer; width: 100%; margin-top: 8px;">Clear All Pins</button>
+              <div class="pin-drop-status" style="margin-top: 8px; padding: 8px; background: #f0f0f0; border-radius: 4px; font-size: 12px; display: none;"></div>
+            </div>
+            <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid #ddd;">
+              <div style="font-weight: bold; margin-bottom: 8px;">Dropped Pins</div>
+              <button class="pin-calculate" style="background: #2196f3; color: white; border: none; border-radius: 4px; padding: 8px 16px; cursor: pointer; width: 100%; margin-bottom: 8px;">Calculate</button>
+              <div style="max-height: 400px; overflow-y: auto; background: #f9f9f9; border: 1px solid #ddd; border-radius: 4px; padding: 8px;">
+                <div class="pins-list-empty" style="text-align: center; color: #999; font-size: 12px; padding: 20px;">No pins dropped yet</div>
+                <div class="pins-list" style="display: none; flex-direction: column; gap: 8px;"></div>
+              </div>
+
+              <button id="saveCSVButton" style="background: #4caf50; color: white; border: none; border-radius: 4px; padding: 8px 16px; cursor: pointer; width: 100%; margin-top: 8px;">Save as CSV</button>
+              <button id="loadCSVButton" style="background: #ff9800; color: white; border: none; border-radius: 4px; padding: 8px 16px; cursor: pointer; width: 100%; margin-top: 8px;">Load CSV</button>
+              <input type="file" id="csvFileInput" accept=".csv" style="display: none;">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    document.getElementById('home').addEventListener('click', function() {
+      window.location.href = 'index.html';
+    });
+    require([
+  "esri/Map", "esri/views/MapView", "esri/layers/GeoJSONLayer", "esri/widgets/ScaleBar",
+  "esri/widgets/BasemapToggle", "esri/widgets/DistanceMeasurement2D", "esri/widgets/AreaMeasurement2D",
+  "esri/layers/CSVLayer", "esri/widgets/Legend", "esri/widgets/Search", "esri/layers/GraphicsLayer",
+  "esri/geometry/geometryEngine", "esri/Graphic", "esri/rest/locator", "esri/geometry/Point", "esri/geometry/support/webMercatorUtils"
+    ], function (
+  EsriMap, MapView, GeoJSONLayer, ScaleBar, BasemapToggle,
+  DistanceMeasurement2D, AreaMeasurement2D, CSVLayer, Legend, Search, GraphicsLayer,
+  geometryEngine, Graphic, locator, Point, webMercatorUtils
+    ) {
+      // raw.githubusercontent.com sends CORS headers; github.com/.../raw/ links do not work in browsers
+      const DATA_BASE = "https://raw.githubusercontent.com/Shannon-s-Org/Atlas_2/main/Saskatoon/";
+
+
+      const pinsBuffer = new GraphicsLayer({ title: "Billboard Pins Buffer" });
+      const parcelsBuffer = new GraphicsLayer({ title: "Parcel Setback Buffer" });
+      const autoRoadsBuffer = new GraphicsLayer({ title: "Auto Mall Roadway Buffer" });
+      const userPinsLayer = new GraphicsLayer({ title: "User Pins" });
+
+      // Zoning colours are assigned by group so related zones share a hue
+      const zoningGroups = [
+        { name: "Commercial", hue: 99, zones: ['B1A', 'B1B', 'B1', 'B2', 'B3', 'B4', 'B4A', 'B4MX', 'B5', 'B5B', 'B5C', 'B6'] },
+        { name: "Corridor", hue: 262, zones: ['CR1', 'CR2', 'CM1', 'CS1'] },
+        { name: "Direct Control Districts", hue: 350, zones: ['DCD1', 'DCD3', 'DCD4', 'DCD5', 'DCD6', 'DCD7', 'DCD8'] },
+        { name: "Industrial", hue: 195, zones: ['IL1', 'IL2', 'IL3', 'IB', 'IH', 'IH2'] },
+        { name: "Insitutional", hue: 324, zones: ['M1', 'M2', 'M3', 'M4'] },
+        { name: "Overlay District", hue: 39, zones: ['B5A'] },
+        { name: "Residential", hue: 63, zones: ['R1', 'R1A', 'R1B', 'R2', 'R2A', 'RMHC', 'RMHL', 'RMTN', 'RMTN1', 'RM1', 'RM2', 'RM3', 'RM4', 'RM5'] },
+        { name: "Specialized Zoning", hue: 76, zones: ['AG', 'FUD', 'APD', 'PUD', 'AM', 'MX1', 'MX2'] },
+        { name: "Undetermined", hue: 332, zones: ['DCR1', 'DAG1', 'DREC1'] }
+      ];
+
+      function hslToHex(h, s, l) {
+        s /= 100; l /= 100;
+        const k = n => (n + h / 30) % 12;
+        const a = s * Math.min(l, 1 - l);
+        const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+        return "#" + [f(0), f(8), f(4)].map(x => Math.round(x * 255).toString(16).padStart(2, "0")).join("");
+      }
+
+      zoningGroups.forEach(group => {
+        group.color = hslToHex(group.hue, 70, 50);
+        group.zoneColors = group.zones.map((zone, i) => ({ zone, color: hslToHex(group.hue, 70, 38 + (i % 5) * 7) }));
+      });
+
+      const zoningPopupContent = feature => {
+        const attrs = feature.graphic.attributes;
+        const div = document.createElement("div");
+        const description = document.createElement("p");
+        description.textContent = attrs.DESCRIPTION || "";
+        div.appendChild(description);
+        if (attrs.DOCUMENT_URL) {
+          const info = document.createElement("p");
+          info.appendChild(document.createTextNode("Additional info: "));
+          const link = document.createElement("a");
+          link.href = attrs.DOCUMENT_URL;
+          link.target = "_blank";
+          link.rel = "noopener";
+          link.textContent = attrs.DOCUMENT_URL;
+          info.appendChild(link);
+          div.appendChild(info);
+        }
+        return div;
+      };
+
+      const SaskatoonZoning = new GeoJSONLayer({
+        url: DATA_BASE + "Saskatoon_Zoning.geojson",
+        title: "Saskatoon Zoning Overlay",
+        outFields: ["ZONING_DSG", "Zoning", "Zone_Type" ],
+        popupTemplate: {
+          title: "{ZONING_DSG}",
+          content: [{
+            type: "fields",
+            fieldInfos: [
+              { fieldName: "ZONING_DSG", label: "Zoning Designation" },
+              { fieldName: "Zoning", label: "Zoning" },
+              { fieldName: "Zone_Type", label: "Zone Type" }
+            ]
+          }]
+        },
+        labelingInfo: [{
+          labelExpressionInfo: { expression: "$feature.ZONING_DSG" },
+          symbol: {
+            type: "text",
+            color: "#222",
+            haloColor: "#fff",
+            haloSize: "1px",
+            font: { size: 12, family: "Arial", weight: "bold" }
+          },
+          labelPlacement: "always-horizontal"
+        }],
+        labelsVisible: true,
+        renderer: {
+          type: "unique-value",
+          field: "Zoning",
+          defaultSymbol: { type: "simple-fill", color: "#BDBEBE", outline: { color: [0, 0, 0, 1], width: 0.5 } },
+          defaultLabel: "Other",
+          uniqueValueInfos: zoningGroups.flatMap(group => group.zoneColors.map(({ zone, color }) => ({
+            value: zone,
+            label: zone,
+            symbol: { type: "simple-fill", color, outline: { color: [0, 0, 0, 1], width: 0.5 } }
+          })))
+        }
+      });
+
+      const SaskatoonParcels = new GeoJSONLayer({
+        url: DATA_BASE + "Saskatoon_Parcel.geojson",
+        title: "Saskatoon Parcels",
+        visible: false,
+        outFields: ["OnlineAddress", "Neighbourhood", "Zone", "BlockNumber", "LotNumber"],
+        popupTemplate: {
+          title: "{OnlineAddress}",
+          content: [{
+            type: "fields",
+            fieldInfos: [
+              { fieldName: "Neighbourhood", label: "Neighborhood" },
+              { fieldName: "Zone", label: "Zone" },
+              { fieldName: "BlockNumber", label: "Block" },
+              { fieldName: "LotNumber", label: "Lot" }
+            ]
+          }]
+        },
+        renderer: {
+          type: "simple",
+          symbol: {
+            type: "simple-fill",
+            color: [0, 0, 0, 0],
+            outline: { color: "#222222", width: 3 }
+          }
+        }
+      });
+
+      const AutoMallRoadway = new GeoJSONLayer({
+        url: DATA_BASE + "Saskatoon_auto_roads.geojson",
+        title: "Auto Mall Roadway",
+        visible: false,
+        popupEnabled: false,
+        renderer: {
+          type: "simple",
+          symbol: { type: "simple-line", color: "#FF0000", width: 4 }
+        }
+      });
+
+      const NaturalAreaSetback = new GeoJSONLayer({
+        url: DATA_BASE + "Natural_Area_Setback.geojson",
+        title: "Natural Area Setback Buffer",
+        visible: false,
+        popupEnabled: false,
+        renderer: {
+          type: "simple",
+          symbol: {
+            type: "simple-fill",
+            color: [255, 0, 0, 0.35],
+            outline: { color: "#00FF00", width: 1 }
+          }
+        }
+      });
+
+      const ResidentialBuffer = new GeoJSONLayer({
+        url: DATA_BASE + "Saskatoon_Residential_Buffer.geojson",
+        title: "Residential buffer",
+        visible: false,
+        popupEnabled: false,
+        renderer: {
+          type: "simple",
+          symbol: {
+            type: "simple-fill",
+            color: [230, 190, 255, 0.7],
+            outline: { color: "#C9A0FF", width: 1 }
+          }
+        }
+      });
+
+      const VettedArea = new GeoJSONLayer({
+        url: DATA_BASE + "Vetted_Area.geojson",
+        title: "Vetted Area",
+        visible: false,
+        popupEnabled: false,
+        renderer: {
+          type: "simple",
+          symbol: {
+            type: "simple-fill",
+            color: [0, 255, 0, 0.35],
+            outline: { color: "#90EE90", width: 1 }
+          }
+        }
+      });
+
+      const mapLayers = [
+        { layer: SaskatoonZoning, label: "Saskatoon Zoning Overlay" },
+        { layer: SaskatoonParcels, label: "Saskatoon Parcels" },
+        { layer: AutoMallRoadway, label: "Auto Mall Roadway" },
+        { layer: NaturalAreaSetback, label: "Natural Area Setback Buffer" },
+        { layer: ResidentialBuffer, label: "Residential buffer" },
+        { layer: VettedArea, label: "Vetted Area" }
+      ];
+
+      const failedLayers = [];
+      function showLayerLoadWarning(title) {
+        failedLayers.push(title);
+        let banner = document.getElementById("layerLoadWarning");
+        if (!banner) {
+          banner = document.createElement("div");
+          banner.id = "layerLoadWarning";
+          banner.style.cssText = "position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:20;max-width:80%;padding:10px 14px;background:#fff3e0;border:1px solid #e65100;border-radius:4px;color:#7a2e00;font:13px Arial,sans-serif;";
+          document.getElementById("viewDiv").appendChild(banner);
+        }
+        banner.textContent = `These layers failed to load: ${failedLayers.join(", ")}. See the browser console for details.`;
+      }
+
+      const map = new EsriMap({ basemap: "hybrid" });
+      map.add(SaskatoonZoning);
+      map.add(SaskatoonParcels);
+      map.add(AutoMallRoadway);
+      map.add(NaturalAreaSetback);
+      map.add(ResidentialBuffer);
+      map.add(VettedArea);
+      map.add(parcelsBuffer);
+      map.add(autoRoadsBuffer);
+      map.add(pinsBuffer);
+      map.add(userPinsLayer);
+      const view = new MapView({ container: "viewDiv", map: map, center: [-106.6604, 52.1313], zoom: 11 });
+
+      let SaskatoonLayerButtonState = true;
+
+      view.ui.add(new ScaleBar({ view, unit: "metric" }), "bottom-left");
+      view.ui.add(new BasemapToggle({ view, nextBasemap: "streets-vector" }), "top-left");
+      const distanceMeasurement2D = new DistanceMeasurement2D({ view, visible: false });
+      const areaMeasurement2D = new AreaMeasurement2D({ view, visible: false });
+      view.ui.add(distanceMeasurement2D, "top-right");
+      view.ui.add(areaMeasurement2D, "top-right");
+
+      // Create Search widget
+      const searchWidget = new Search({
+        view: view,
+        container: "searchWidget"
+      });
+
+      const billboardCsvUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRJCoDBvafP95mvmPe1HtJZNn-uyVVJjv6RCsmuOvXr2ER6YXND88t2dYqhQNRTyzQlJRKbG03i1_yB/pub?gid=688426789&single=true&output=csv";
+      const pins = new CSVLayer({
+      url: billboardCsvUrl,
+      latitudeField: "Latitude",
+      longitudeField: "Longitude",
+      title: "Billboards",
+      popupTemplate: {
+        title: "{Product}",
+        content: [{
+          type: "fields",
+          fieldInfos: [
+            { fieldName: "Location Name", label: "Location" },
+            { fieldName: "Facing Direction", label: "Direction" }
+          ]
+        }]
+      },
+      renderer: {
+        type: "unique-value",
+        field: "Product",
+        uniqueValueInfos: [
+          { value: "Digital", symbol: { type: "simple-marker", color: "#FF0000", size: "12px", outline: { color: "#00FF00", width: 2 } } },
+          { value: "Static", symbol: { type: "simple-marker", color: "#00FF00", size: "12px", outline: { color: "#FF0000", width: 2 } } },
+          { value: "Vertical Poster", symbol: { type: "simple-marker", color: "#0000FF", size: "12px", outline: { color: "#FFFF00", width: 2 } } }
+        ]
+      }
+      });
+
+      // Direction arrows drawn next to each billboard pin
+      const pinArrowsLayer = new GraphicsLayer({ title: "Billboard Pin Arrows", listMode: "hide" });
+      const directionAngles = {
+        N: 0, NNE: 22.5, NE: 45, ENE: 67.5, E: 90, ESE: 112.5, SE: 135, SSE: 157.5,
+        S: 180, SSW: 202.5, SW: 225, WSW: 247.5, W: 270, WNW: 292.5, NW: 315, NNW: 337.5
+      };
+
+      function parseCsvRows(text) {
+        const rows = [];
+        let row = [], cell = "", inQuotes = false;
+        for (let i = 0; i < text.length; i++) {
+          const c = text[i];
+          if (inQuotes) {
+            if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+            else if (c === '"') inQuotes = false;
+            else cell += c;
+          } else if (c === '"') inQuotes = true;
+          else if (c === ",") { row.push(cell); cell = ""; }
+          else if (c === "\n" || c === "\r") {
+            if (c === "\r" && text[i + 1] === "\n") i++;
+            row.push(cell); cell = "";
+            if (row.some(v => v.trim() !== "")) rows.push(row);
+            row = [];
+          } else cell += c;
+        }
+        if (inQuotes) throw new Error("Unterminated quoted CSV field.");
+        if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+        return rows;
+      }
+
+      // Reads a published CSV directly so arrows don't depend on CSVLayer field naming
+      async function loadCsvPoints(url) {
+        const text = await (await fetch(url)).text();
+        const rows = parseCsvRows(text);
+        const headers = rows.shift().map(h => h.trim());
+        return rows.map(r => {
+          const o = {};
+          headers.forEach((h, i) => o[h] = (r[i] || "").trim());
+          o.lon = parseFloat(o.Longitude);
+          o.lat = parseFloat(o.Latitude);
+          return o;
+        }).filter(o => !isNaN(o.lon) && !isNaN(o.lat));
+      }
+
+      loadCsvPoints(billboardCsvUrl).then(rows => {
+        const arrows = [];
+        rows.forEach(a => {
+          const dir = String(a["Facing Direction"] || "").trim().toUpperCase();
+          if (!(dir in directionAngles)) return;
+          const angle = directionAngles[dir];
+          const rad = angle * Math.PI / 180;
+          const product = String(a.Product || "").trim().toLowerCase();
+          const isDigital = product === "digital";
+          const isVerticalPoster = product === "vertical poster";
+          arrows.push(new Graphic({
+            geometry: { type: "point", longitude: a.lon, latitude: a.lat },
+            attributes: a,
+            symbol: {
+              type: "simple-marker",
+              style: "path",
+              path: "M0,-9 L5,3 L0,0 L-5,3 Z",
+              color: isVerticalPoster ? "#FFFF00" : isDigital ? "#00A000" : "#E00000",
+              outline: { color: isVerticalPoster ? "#0000FF" : "#ffffff", width: 0.75 },
+              size: 14,
+              angle: angle,
+              xoffset: Math.sin(rad) * 14,
+              yoffset: Math.cos(rad) * 14
+            }
+          }));
+        });
+        pinArrowsLayer.addMany(arrows);
+      }).catch(e => console.error("Error building direction arrows:", e));
+
+      // Zoning is filtered by the legend groups and the zone filter together
+      let legendClause = null;
+      let filterClause = null;
+      // While Suitability is active only the Authorized Zones are shown; the legend and zone filter are kept and come back afterwards
+      let suitabilityActive = false;
+      const authorizedZones = ["B4", "B5B", "B5C", "B6", "IL1", "IL2", "IH", "IH2", "IB", "APD", "AM", "MX2", "DCD1", "DCD3", "DCD4", "DCD5", "DCD6", "DCD7", "DCD8"];
+      const sqlList = values => values.map(v => `'${String(v).replace(/'/g, "''")}'`).join(",");
+
+      function updateZoningDefinitionExpression() {
+        if (suitabilityActive) {
+          SaskatoonZoning.definitionExpression = `Zoning IN (${sqlList(authorizedZones)})`;
+          return;
+        }
+        const clauses = [legendClause, filterClause].filter(Boolean);
+        SaskatoonZoning.definitionExpression = clauses.length > 0 ? clauses.join(" AND ") : "1=1";
+      }
+
+      function renderZoningLegend() {
+        const container = document.getElementById("legendContainer_2");
+        container.innerHTML = zoningGroups.map((group, i) => `
+          <div style="display:flex;align-items:center;margin-bottom:8px;">
+            <span style="display:inline-block;width:22px;height:22px;background:${group.color};border:1px solid #444;margin-right:8px;"></span>
+            <label style="display:flex;align-items:center;gap:4px;">
+              <input type="checkbox" class="zoning-class-toggle" value="${i}" checked>
+              <span style="font-weight:bold;">${group.name}</span>
+            </label>
+          </div>
+        `).join("") + `
+        `;
+      }
+
+      document.getElementById("legendContainer_2").addEventListener("change", function() {
+        const boxes = Array.from(this.querySelectorAll(".zoning-class-toggle"));
+        const checked = boxes.filter(cb => cb.checked);
+        if (checked.length === boxes.length) {
+          legendClause = null;
+        } else {
+          const shown = checked.flatMap(cb => zoningGroups[Number(cb.value)].zones);
+          legendClause = shown.length > 0 ? `Zoning IN (${sqlList(shown)})` : "1=0";
+        }
+        updateZoningDefinitionExpression();
+      });
+
+      renderZoningLegend();
+
+      // Layers panel: one visibility checkbox per layer, kept in sync with layer.visible
+      const layerToggles = document.getElementById("layerToggles");
+      const billboardToggleEntry = { layer: pins, label: "Billboards" };
+      [...mapLayers, billboardToggleEntry].forEach(({ layer, label }) => {
+        const row = document.createElement("label");
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = layer.visible;
+        checkbox.addEventListener("change", () => { layer.visible = checkbox.checked; });
+        layer.watch("visible", visible => { checkbox.checked = visible; });
+        row.appendChild(checkbox);
+        row.appendChild(document.createTextNode(label));
+        layerToggles.appendChild(row);
+      });
+
+      const toolboxButtons = [
+        { id: "measureButton", panel: "measurePanel" },
+        { id: "layersButton", panel: "layersPanel" },
+        { id: "transparencyButton", panel: "transparencyPanel" },
+        { id: "filterButton", panel: "filterPanel" },
+        { id: "legendToggleButton2", panel: "zoningLegendPanel" },
+        { id: "pinsButton", panel: "pinsPanel" },
+        { id: "searchButton", panel: "searchPanel" },
+        { id: "suitabilityButton", panel: "suitabilityPanel" },
+        { id: "saveLoadButton", panel: "saveLoadPanel" }
+      ];
+      toolboxButtons.forEach(({ id, panel }) => {
+        document.getElementById(id).addEventListener("click", () => {
+          const panelElem = document.getElementById(panel);
+          const btnElem = document.getElementById(id);
+          const isActive = panelElem.classList.contains('active');
+          panelElem.classList.toggle('active');
+          btnElem.classList.toggle('active');
+          // Show manipulator if any panel is active, hide if none
+          setTimeout(() => {
+            const anyActive = Array.from(document.querySelectorAll('#manipulator .tool-panel.active, #manipulator .dialog-panel.active')).length > 0;
+            document.getElementById('manipulator').style.display = anyActive ? 'flex' : 'none';
+          }, 0);
+          if (id === "measureButton") {
+            if (!isActive) setActiveWidget("distance");
+            else { setActiveWidget(null); document.getElementById("measureResultPanel").classList.remove("active"); }
+          } else setActiveWidget(null);
+        });
+      });
+      toolboxButtons.forEach(({panel, id}) => {
+  document.getElementById(panel).classList.remove('active');
+  document.getElementById(id).classList.remove('active');
+  document.getElementById('manipulator').style.display = 'none';
+      });
+      document.getElementById("measureResultPanel").classList.remove("active");
+
+      document.getElementById("SaskatoonLayerButton").addEventListener("click", function() {
+        SaskatoonLayerButtonState = !SaskatoonLayerButtonState;
+        SaskatoonZoning.visible = SaskatoonLayerButtonState;
+        this.textContent = SaskatoonLayerButtonState ? "Hide Saskatoon Zoning" : "Show Saskatoon Zoning";
+      });
+
+      // Billboards and their direction arrows follow the pins layer visibility
+      let pinArrowsVisible = true;
+      function updatePinsLayer() {
+        pinArrowsLayer.visible = pins.visible && pinArrowsVisible;
+        document.getElementById("togglePinsLayerButton").textContent = pins.visible ? "Hide" : "Show";
+        document.getElementById("togglePinArrowsButton").textContent = pinArrowsVisible ? "Hide Arrows" : "Show Arrows";
+      }
+      map.addMany([pins, pinArrowsLayer], map.layers.indexOf(pinsBuffer));
+      pins.watch("visible", updatePinsLayer);
+      document.getElementById("togglePinArrowsButton").addEventListener("click", function() {
+        pinArrowsVisible = !pinArrowsVisible;
+        updatePinsLayer();
+      });
+      document.getElementById("togglePinsLayerButton").addEventListener("click", function() {
+        pins.visible = !pins.visible;
+      });
+      updatePinsLayer();
+      let pinsLegend = null;
+      document.getElementById("pinsButton").addEventListener("click", function() {
+        if (!pinsLegend) pinsLegend = new Legend({ view: view, container: "pinsLegendContainer", layerInfos: [{ layer: pins, title: "Billboards" }] });
+      });
+
+      function setActiveWidget(type) {
+        switch (type) {
+          case "distance":
+            areaMeasurement2D.visible = false;
+            distanceMeasurement2D.visible = true;
+            distanceMeasurement2D.viewModel.start();
+            break;
+          case null:
+            areaMeasurement2D.visible = false;
+            distanceMeasurement2D.visible = false;
+            break;
+        }
+      }
+      distanceMeasurement2D.watch("measurement", function(measurement) {
+        if (measurement && measurement.state === "measured") {
+          const resultsPanel = document.getElementById("measureResultPanel");
+          const resultsDiv = document.getElementById("measureResults");
+          resultsDiv.innerHTML = `
+            <div><strong>Distance:</strong> ${measurement.distance && measurement.distance.text ? measurement.distance.text : "N/A"}</div>
+            <div><strong>Unit:</strong> ${measurement.distance && measurement.distance.unit ? measurement.distance.unit : "N/A"}</div>
+          `;
+          resultsPanel.classList.add("active");
+        }
+      });
+
+      document.getElementById("opacitySlider2").addEventListener("input", function() {
+        const value = parseFloat(this.value);
+        SaskatoonZoning.opacity = value;
+        document.getElementById("opacityValue2").innerText = value.toFixed(1);
+      });
+
+      // Filter options are labelled "Zoning"
+      let zoningFilterLoaded = false;
+      function updateZoningFilterOptions() {
+        if (zoningFilterLoaded) return;
+        const optionsContainer = document.getElementById("zoningFilterOptions");
+        SaskatoonZoning.queryFeatures({
+          where: "1=1",
+          outFields: ["Zoning"],
+          returnDistinctValues: true,
+          returnGeometry: false,
+          orderByFields: ["Zoning"]
+        }).then(function(result) {
+          const zones = new Map();
+          result.features.forEach(f => {
+            const { Zoning } = f.attributes;
+            if (Zoning && !zones.has(Zoning)) zones.set(Zoning, null);
+          });
+          optionsContainer.innerHTML = "";
+          zones.forEach((description, zone) => {
+            const label = document.createElement("label");
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.value = zone;
+            label.appendChild(checkbox);
+            label.appendChild(document.createTextNode(` ${zone}${description ? " - " + description : ""}`));
+            optionsContainer.appendChild(label);
+          });
+          zoningFilterLoaded = zones.size > 0;
+          if (selectedFilterZones) syncFilterChecks();
+        }).catch(error => console.error("Error loading zoning filter options:", error));
+      }
+
+      // Zones the filter currently selects when set by a preset button; used to tick boxes that render later
+      let selectedFilterZones = null;
+      function syncFilterChecks() {
+        document.querySelectorAll('#zoningFilterOptions input').forEach(cb => {
+          cb.checked = selectedFilterZones ? selectedFilterZones.includes(cb.value) : false;
+        });
+      }
+
+      function applyZoningFilter() {
+        selectedFilterZones = null;
+        const selectedZones = Array.from(document.querySelectorAll('#zoningFilterOptions input:checked')).map(cb => cb.value);
+        filterClause = selectedZones.length > 0 ? `Zoning IN (${sqlList(selectedZones)})` : null;
+        updateZoningDefinitionExpression();
+      }
+
+      function applyAuthorizedZonesFilter() {
+        selectedFilterZones = authorizedZones;
+        filterClause = `Zoning IN (${sqlList(authorizedZones)})`;
+        syncFilterChecks();
+        updateZoningDefinitionExpression();
+      }
+
+      function clearZoningFilter() {
+        selectedFilterZones = null;
+        filterClause = null;
+        syncFilterChecks();
+        updateZoningDefinitionExpression();
+      }
+
+      document.getElementById("applyZoningFilter").addEventListener("click", applyZoningFilter);
+      document.getElementById("clearZoningFilter").addEventListener("click", clearZoningFilter);
+      document.getElementById("authorizedZonesFilter").addEventListener("click", applyAuthorizedZonesFilter);
+
+      // Suitability: Activate shows only the Authorized Zones and reveals the pin drop tools; pressing again restores the filter
+      document.getElementById("suitabilityActivateButton").addEventListener("click", function() {
+        suitabilityActive = !suitabilityActive;
+        if (suitabilityActive && !SaskatoonZoning.visible) {
+          SaskatoonLayerButtonState = true;
+          SaskatoonZoning.visible = true;
+          document.getElementById("SaskatoonLayerButton").textContent = "Hide Saskatoon Zoning";
+        }
+        updateZoningDefinitionExpression();
+        document.getElementById("suitabilityPinTools").style.display = suitabilityActive ? "flex" : "none";
+        this.textContent = suitabilityActive ? "Deactivate" : "Activate";
+        this.style.background = suitabilityActive ? "#ff9800" : "#4caf50";
+      });
+      document.getElementById("filterButton").addEventListener("click", updateZoningFilterOptions);
+
+      // Function to create buffer
+      function createBuffer(sourceLayer, bufferLayer, distance, color, opacity) {
+        bufferLayer.removeAll();
+        
+        const query = {
+          where: "1=1",
+          outFields: ["*"],
+          returnGeometry: true
+        };
+        
+        sourceLayer.queryFeatures(query).then(function(results) {
+          if (results.features.length === 0) {
+            alert("No features found to buffer.");
+            return;
+          }
+          
+          results.features.forEach(function(feature) {
+            const bufferedGeometry = geometryEngine.geodesicBuffer(feature.geometry, distance, "meters");
+            
+            const bufferGraphic = new Graphic({
+              geometry: bufferedGeometry,
+              symbol: {
+                type: "simple-fill",
+                color: color,
+                outline: {
+                  color: [0, 0, 0, 0.5],
+                  width: 1
+                }
+              }
+            });
+            
+            bufferLayer.add(bufferGraphic);
+          });
+          
+          bufferLayer.opacity = opacity;
+        }).catch(function(error) {
+          console.error("Error creating buffer:", error);
+          alert("Error creating buffer. Please try again.");
+        });
+      }
+
+      // Suitability Panel - Billboard Pins Buffer Layer Controls
+      document.getElementById("pinsBufferOpacitySlider").addEventListener("input", function() {
+        const value = parseFloat(this.value);
+        pinsBuffer.opacity = value;
+        document.getElementById("pinsBufferOpacityValue").innerText = value.toFixed(1);
+      });
+
+      // Billboard Pins Buffer
+      document.getElementById("pinsBufferBtn").addEventListener("click", function() {
+        const distance = parseFloat(document.getElementById("pinsBufferInput").value);
+        const opacity = parseFloat(document.getElementById("pinsBufferOpacitySlider").value);
+        if (!isNaN(distance) && distance > 0) {
+          createBuffer(pins, pinsBuffer, distance, [0, 255, 255, 0.4], opacity);
+        } else {
+          alert("Please enter a valid buffer distance in meters.");
+        }
+      });
+
+      document.getElementById("pinsBufferClearBtn").addEventListener("click", function() {
+        pinsBuffer.removeAll();
+        document.getElementById("pinsBufferInput").value = "";
+      });
+
+      // Parcels Panel - Opacity
+      document.getElementById("opacitySlider3").addEventListener("input", function() {
+        const value = parseFloat(this.value);
+        SaskatoonParcels.opacity = value;
+        document.getElementById("opacityValue3").innerText = value.toFixed(1);
+      });
+
+      // Parcels Panel - Parcel Setback Buffer
+      document.getElementById("parcelsBufferOpacitySlider").addEventListener("input", function() {
+        const value = parseFloat(this.value);
+        parcelsBuffer.opacity = value;
+        document.getElementById("parcelsBufferOpacityValue").innerText = value.toFixed(1);
+      });
+
+      document.getElementById("parcelsBufferBtn").addEventListener("click", function() {
+        const distance = parseFloat(document.getElementById("parcelsBufferInput").value);
+        const opacity = parseFloat(document.getElementById("parcelsBufferOpacitySlider").value);
+        if (!isNaN(distance) && distance > 0) {
+          // Negated so the setback always buffers inward from the parcel boundary, never outward
+          createBuffer(SaskatoonParcels, parcelsBuffer, -Math.abs(distance), [255, 140, 0, 0.35], opacity);
+        } else {
+          alert("Please enter a valid setback distance in meters.");
+        }
+      });
+
+      document.getElementById("parcelsBufferClearBtn").addEventListener("click", function() {
+        parcelsBuffer.removeAll();
+        document.getElementById("parcelsBufferInput").value = "";
+      });
+
+      // Zone Transparency Panel - Auto Mall Roadway Opacity
+      document.getElementById("opacitySlider4").addEventListener("input", function() {
+        const value = parseFloat(this.value);
+        AutoMallRoadway.opacity = value;
+        document.getElementById("opacityValue4").innerText = value.toFixed(1);
+      });
+
+      // Zone Transparency Panel - Natural Area Setback Buffer Opacity
+      document.getElementById("opacitySlider5").addEventListener("input", function() {
+        const value = parseFloat(this.value);
+        NaturalAreaSetback.opacity = value;
+        document.getElementById("opacityValue5").innerText = value.toFixed(1);
+      });
+
+      // Zone Transparency Panel - Residential buffer Opacity
+      document.getElementById("opacitySlider6").addEventListener("input", function() {
+        const value = parseFloat(this.value);
+        ResidentialBuffer.opacity = value;
+        document.getElementById("opacityValue6").innerText = value.toFixed(1);
+      });
+
+      // Zone Transparency Panel - Vetted Area Opacity
+      document.getElementById("opacitySlider7").addEventListener("input", function() {
+        const value = parseFloat(this.value);
+        VettedArea.opacity = value;
+        document.getElementById("opacityValue7").innerText = value.toFixed(1);
+      });
+
+      // Suitability Panel - Auto Mall Roadway Buffer
+      document.getElementById("autoRoadsBufferOpacitySlider").addEventListener("input", function() {
+        const value = parseFloat(this.value);
+        autoRoadsBuffer.opacity = value;
+        document.getElementById("autoRoadsBufferOpacityValue").innerText = value.toFixed(1);
+      });
+
+      document.getElementById("autoRoadsBufferBtn").addEventListener("click", function() {
+        const distance = parseFloat(document.getElementById("autoRoadsBufferInput").value);
+        const opacity = parseFloat(document.getElementById("autoRoadsBufferOpacitySlider").value);
+        if (!isNaN(distance) && distance > 0) {
+          createBuffer(AutoMallRoadway, autoRoadsBuffer, distance, [255, 191, 0, 0.4], opacity);
+        } else {
+          alert("Please enter a valid buffer distance in meters.");
+        }
+      });
+
+      document.getElementById("autoRoadsBufferClearBtn").addEventListener("click", function() {
+        autoRoadsBuffer.removeAll();
+        document.getElementById("autoRoadsBufferInput").value = "";
+      });
+
+      // Save/Load Panel - Pin Drop functionality
+      let pinDropEnabled = false;
+      let pinDropHandler = null;
+      let pinCounter = 0;
+      const geocodeServiceUrl = "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer";
+      const pinResultFields = [
+        { key: "address", label: "Address" },
+        { key: "zone", label: "Zone" },
+        { key: "distBillboard", label: "Distance to Billboard (m)" },
+        { key: "suitResidential", label: "In Residential Buffer", layer: ResidentialBuffer },
+        { key: "suitNaturalArea", label: "In Natural Area Buffer", layer: NaturalAreaSetback }
+      ];
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, char => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        })[char]);
+      }
+
+      function pinPopupTemplate(calculated) {
+        const fields = [
+          { fieldName: "latitude", label: "Latitude" },
+          { fieldName: "longitude", label: "Longitude" }
+        ];
+        if (calculated) {
+          pinResultFields.forEach(field => fields.push({ fieldName: field.key, label: field.label }));
+        }
+        return { title: "User Pin #{id}", content: [{ type: "fields", fieldInfos: fields }] };
+      }
+
+      // The Suitability and Save/Load panels share one set of pins, so these controls are found by class and updated together
+      function setPinStatus(text, background, color, root = document) {
+        root.querySelectorAll(".pin-drop-status").forEach(el => {
+          el.style.display = "block";
+          el.textContent = text;
+          if (background) el.style.background = background;
+          if (color) el.style.color = color;
+        });
+      }
+
+      // Suitability checks shown only in the Suitability panel's pin list
+      const BILLBOARD_SPACING_M = 200;
+      const PARCEL_SETBACK_M = 3;
+      const AUTO_MALL_BUFFER_M = 150;
+      const suitabilityQuestions = [
+        { key: "suitZoning", text: "Is it in the Permitted Zoning?" },
+        {
+          key: "suitSpacing",
+          text: `Is it at least ${BILLBOARD_SPACING_M}m from another Billboard?`,
+          amberOnNo: true,
+          amberPrompt: "Double check if it is on the same side of the road as another billboard."
+        },
+        { key: "suitSetback", text: `Is it at least ${PARCEL_SETBACK_M}m in the setback?` },
+        { key: "suitResidential", text: "Is it within the 200m Residential Buffer?", invertColors: true },
+        { key: "suitNaturalArea", text: "Is it in the Natural Area 200m Buffer?", invertColors: true },
+        { key: "suitAutoMall", text: `Is it ${AUTO_MALL_BUFFER_M}m from the Auto Mall Roadway?`, invertColors: true }
+      ];
+      const suitabilityAnswerStyles = {
+        Yes: "background: #e8f5e9; color: #2e7d32; border: 1px solid #66bb6a;",
+        No: "background: #ffebee; color: #c62828; border: 1px solid #ef5350;",
+        Amber: "background: #fff8e1; color: #e65100; border: 1px solid #ffb300;",
+        Error: "background: #eeeeee; color: #666; border: 1px solid #bbb;"
+      };
+
+      function suitabilityHtml(attrs) {
+        if (attrs.suitZoning === undefined) return "";
+        return `
+          <div style="margin-top: 6px; padding-top: 6px; border-top: 1px solid #eee; display: flex; flex-direction: column; gap: 6px;">
+            ${suitabilityQuestions.map(({ key, text, invertColors, amberOnNo, amberPrompt }) => {
+              const answer = attrs[key] in suitabilityAnswerStyles ? attrs[key] : "Error";
+              // Most questions are green for Yes; a question with invertColors is red for Yes and green for No
+              const isAmber = amberOnNo && answer === "No";
+              const colorKey = isAmber ? "Amber" : (invertColors && answer !== "Error" ? (answer === "Yes" ? "No" : "Yes") : answer);
+              return `<div>
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                  <span style="color: #333;">${escapeHtml(text)}</span>
+                  <span style="${suitabilityAnswerStyles[colorKey]} font-weight: bold; border-radius: 3px; padding: 2px 10px; min-width: 28px; text-align: center;">${answer}</span>
+                </div>
+                ${isAmber && amberPrompt ? `<div style="font-size: 11px; color: #e65100; margin-top: 2px;">${escapeHtml(amberPrompt)}</div>` : ""}
+              </div>`;
+            }).join("")}
+          </div>
+        `;
+      }
+
+      function updatePinsList() {
+        const pinsListContainers = document.querySelectorAll(".pins-list");
+        const pinsListEmptyEls = document.querySelectorAll(".pins-list-empty");
+        const allGraphics = userPinsLayer.graphics.toArray();
+        const graphics = allGraphics.filter(g => g.attributes.id);
+        
+        if (graphics.length === 0) {
+          pinsListEmptyEls.forEach(el => el.style.display = "block");
+          pinsListContainers.forEach(el => el.style.display = "none");
+          return;
+        }
+        
+        graphics.sort((a, b) => a.attributes.id - b.attributes.id);
+        
+        pinsListEmptyEls.forEach(el => el.style.display = "none");
+        
+        const buildListHtml = withSuitability => graphics.map(graphic => {
+          const attrs = graphic.attributes;
+          const lat = attrs.latitude.toFixed(6);
+          const lon = attrs.longitude.toFixed(6);
+          
+          let calculatedInfo = '';
+          if (attrs.calculated) {
+            calculatedInfo = `
+              <div style="margin-top: 6px; padding-top: 6px; border-top: 1px solid #eee;">
+                <div style="font-size: 11px; color: #666;">
+                  ${pinResultFields.map(field => `<div><strong>${escapeHtml(field.label)}:</strong> ${escapeHtml(attrs[field.key] || 'N/A')}</div>`).join("")}
+                </div>
+              </div>
+            `;
+          }
+          
+          return `
+            <div style="background: white; border: 1px solid #ddd; border-radius: 4px; padding: 8px; font-size: 12px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <span style="font-weight: bold; color: #7d00ff;">Pin #${attrs.id}</span>
+                <button onclick="removePinById(${attrs.id})" style="background: #ffebee; color: #c62828; border: 1px solid #ef9a9a; border-radius: 3px; padding: 2px 6px; font-size: 10px; cursor: pointer;">Remove</button>
+              </div>
+              <div style="color: #555; line-height: 1.4;">
+                <div><strong>Lat:</strong> ${lat}</div>
+                <div><strong>Lon:</strong> ${lon}</div>
+                ${withSuitability ? suitabilityHtml(attrs) : ""}
+                ${calculatedInfo}
+              </div>
+            </div>
+          `;
+        }).join("");
+        const listHtml = { plain: buildListHtml(false), suitability: buildListHtml(true) };
+        pinsListContainers.forEach(el => {
+          el.style.display = "flex";
+          el.innerHTML = el.dataset.suitability ? listHtml.suitability : listHtml.plain;
+        });
+      }
+      
+      window.removePinById = function(id) {
+        const graphics = userPinsLayer.graphics.toArray();
+        const graphicToRemove = graphics.find(g => g.attributes.id === id);
+        const labelToRemove = graphics.find(g => g.attributes.pinId === id);
+        if (graphicToRemove) {
+          userPinsLayer.remove(graphicToRemove);
+          if (labelToRemove) {
+            userPinsLayer.remove(labelToRemove);
+          }
+          updatePinsList();
+          setPinStatus(`Pin #${id} removed. Total pins: ${userPinsLayer.graphics.filter(g => g.attributes.id).length}`, "#fff3e0", "#e65100");
+        }
+      };
+
+      function togglePinDrop() {
+        pinDropEnabled = !pinDropEnabled;
+        const buttons = document.querySelectorAll(".pin-drop-toggle");
+        
+        if (pinDropEnabled) {
+          buttons.forEach(button => {
+            button.textContent = "Disable Pin Drop";
+            button.style.background = "#ff9800";
+          });
+          setPinStatus("Pin drop enabled! Click on the map to place pins.", "#e8f5e9", "#2e7d32");
+          
+          pinDropHandler = view.on("click", function(event) {
+            event.stopPropagation();
+            pinCounter++;
+            
+            const point = event.mapPoint;
+            
+            const pinGraphic = new Graphic({
+              geometry: point,
+              symbol: {
+                type: "simple-marker",
+                style: "circle",
+                color: [255, 0, 255, 0.8],
+                size: "12px",
+                outline: {
+                  color: [255, 255, 255],
+                  width: 2
+                }
+              },
+              attributes: {
+                id: pinCounter,
+                latitude: point.latitude,
+                longitude: point.longitude
+              },
+              popupTemplate: pinPopupTemplate(false)
+            });
+            
+            const labelGraphic = new Graphic({
+              geometry: point,
+              symbol: {
+                type: "text",
+                text: `Pin #${pinCounter}`,
+                color: "#FFFFFF",
+                haloColor: "#7d00ff",
+                haloSize: "2px",
+                xoffset: 0,
+                yoffset: -15,
+                font: {
+                  size: 11,
+                  family: "Arial",
+                  weight: "bold"
+                }
+              },
+              attributes: {
+                pinId: pinCounter
+              }
+            });
+            
+            userPinsLayer.add(pinGraphic);
+            userPinsLayer.add(labelGraphic);
+            const pinCount = userPinsLayer.graphics.filter(g => g.attributes.id).length;
+            setPinStatus(`Pin #${pinCounter} added! Total pins: ${pinCount}`);
+            updatePinsList();
+          });
+        } else {
+          buttons.forEach(button => {
+            button.textContent = "Enable Pin Drop";
+            button.style.background = "#4caf50";
+          });
+          setPinStatus("Pin drop disabled.", "#fff3e0", "#e65100");
+          
+          if (pinDropHandler) {
+            pinDropHandler.remove();
+            pinDropHandler = null;
+          }
+        }
+      }
+      document.querySelectorAll(".pin-drop-toggle").forEach(button => button.addEventListener("click", togglePinDrop));
+
+      document.querySelectorAll(".pin-clear-all").forEach(button => button.addEventListener("click", function() {
+        userPinsLayer.removeAll();
+        pinCounter = 0;
+        updatePinsList();
+        setPinStatus("All pins cleared!", "#ffebee", "#c62828");
+      }));
+
+      async function calculatePins() {
+        const allGraphics = userPinsLayer.graphics.toArray();
+        const graphics = allGraphics.filter(g => g.attributes.id);
+        
+        if (graphics.length === 0) {
+          alert("No pins to calculate. Please drop at least one pin.");
+          return;
+        }
+        
+        const setCalculating = busy => document.querySelectorAll(".pin-calculate").forEach(button => {
+          button.disabled = busy;
+          button.textContent = busy ? "Calculating..." : "Calculate";
+          button.style.background = busy ? "#90caf9" : "#2196f3";
+        });
+        setCalculating(true);
+        
+        try {
+          let hasErrors = false;
+          async function getPointFeatures(layer) {
+            try {
+              const result = await layer.queryFeatures({
+                where: "1=1",
+                outFields: [],
+                returnGeometry: true
+              });
+              return result.features;
+            } catch (error) {
+              console.error(`Error querying ${layer.title}:`, error);
+              hasErrors = true;
+              return null;
+            }
+          }
+
+          function nearestDistance(point, features) {
+            if (features === null) return "Error";
+            if (features.length === 0) return "None found";
+            let minDistance = Infinity;
+            features.forEach(feature => {
+              const target = feature.geometry;
+              if (!target || target.longitude == null || target.latitude == null) return;
+              const distance = geometryEngine.geodesicLength({
+                type: "polyline",
+                spatialReference: { wkid: 4326 },
+                paths: [[[point.longitude, point.latitude], [target.longitude, target.latitude]]]
+              }, "meters");
+              if (Number.isFinite(distance) && distance < minDistance) minDistance = distance;
+            });
+            return minDistance === Infinity ? "None found" : minDistance.toFixed(2);
+          }
+
+          // Polygon/line layers are queried in Web Mercator (locally conformal, so the nearest point is the true nearest),
+          // then the final distance is measured geodesically in metres
+          async function getFeaturesInMercator(layer, query) {
+            try {
+              await layer.load();
+              const result = await layer.queryFeatures({
+                outFields: [],
+                returnGeometry: true,
+                outSpatialReference: { wkid: 102100 },
+                ...query
+              });
+              return result.features;
+            } catch (error) {
+              console.error(`Error querying ${layer.title}:`, error);
+              hasErrors = true;
+              return null;
+            }
+          }
+
+          function nearestBoundaryDistance(point, features) {
+            if (features === null) return "Error";
+            if (features.length === 0) return "None found";
+            const origin = new Point({ longitude: point.longitude, latitude: point.latitude });
+            const originMercator = webMercatorUtils.geographicToWebMercator(origin);
+            let nearest = null;
+            let nearestPlanar = Infinity;
+            features.forEach(feature => {
+              if (!feature.geometry) return;
+              // nearestCoordinate treats a point inside a polygon as distance 0 to that polygon,
+              // so polygons are converted to an outline (their rings as a polyline) to measure the true distance to the edge
+              const testGeometry = feature.geometry.type === "polygon"
+                ? { type: "polyline", spatialReference: feature.geometry.spatialReference, paths: feature.geometry.rings }
+                : feature.geometry;
+              const hit = geometryEngine.nearestCoordinate(testGeometry, originMercator);
+              if (hit && hit.coordinate && hit.distance < nearestPlanar) {
+                nearestPlanar = hit.distance;
+                nearest = hit.coordinate;
+              }
+            });
+            if (!nearest) return "None found";
+            const target = webMercatorUtils.webMercatorToGeographic(nearest);
+            const distance = geometryEngine.geodesicLength({
+              type: "polyline",
+              spatialReference: { wkid: 4326 },
+              paths: [[[origin.longitude, origin.latitude], [target.longitude, target.latitude]]]
+            }, "meters");
+            return Number.isFinite(distance) ? distance.toFixed(2) : "None found";
+          }
+
+          const billboards = await getPointFeatures(pins);
+          const autoMallFeatures = await getFeaturesInMercator(AutoMallRoadway, { where: "1=1" });
+
+          for (const graphic of graphics) {
+            const point = graphic.geometry;
+            
+            let address = "N/A";
+            try {
+              const response = await locator.locationToAddress(geocodeServiceUrl, {
+                location: point
+              });
+              
+              if (response && response.address) {
+                address = response.address;
+              } else {
+                address = "Address not found";
+              }
+            } catch (error) {
+              console.error("Error getting address:", error);
+              hasErrors = true;
+              address = "Address lookup failed";
+            }
+            
+            let zone = "N/A";
+            let zoneCode = "";
+            try {
+              const zoneResult = await SaskatoonZoning.queryFeatures({
+                geometry: point,
+                spatialRelationship: "intersects",
+                outFields: ["Zoning"],
+                returnGeometry: false
+              });
+              if (zoneResult.features.length > 0) {
+                const { Zoning } = zoneResult.features[0].attributes;
+                zoneCode = Zoning || "";
+                zone = Zoning || "N/A";
+              }
+            } catch (e) {
+              console.error("Error querying zone:", e);
+              hasErrors = true;
+              zone = "Error";
+            }
+
+            // Setback only counts if the pin actually falls inside a parcel; otherwise it can't be "in the setback"
+            let setbackAnswer = "No";
+            try {
+              const parcelFeatures = await getFeaturesInMercator(SaskatoonParcels, {
+                geometry: point,
+                spatialRelationship: "intersects"
+              });
+              if (parcelFeatures === null) {
+                setbackAnswer = "Error";
+              } else if (parcelFeatures.length > 0) {
+                const setbackDistance = nearestBoundaryDistance(point, parcelFeatures);
+                const setbackMeters = parseFloat(setbackDistance);
+                setbackAnswer = Number.isFinite(setbackMeters) ? (setbackMeters >= PARCEL_SETBACK_M ? "Yes" : "No") : "Error";
+              }
+            } catch (e) {
+              console.error("Error querying parcel setback:", e);
+              hasErrors = true;
+              setbackAnswer = "Error";
+            }
+
+            const autoMallDistance = nearestBoundaryDistance(point, autoMallFeatures);
+            const autoMallMeters = parseFloat(autoMallDistance);
+            const autoMallAnswer = autoMallDistance === "Error" ? "Error"
+              : Number.isFinite(autoMallMeters) ? (autoMallMeters <= AUTO_MALL_BUFFER_M ? "Yes" : "No") : "No";
+            
+            const areaResults = await Promise.all(pinResultFields.filter(field => field.layer).map(async field => {
+              try {
+                const count = await field.layer.queryFeatureCount({
+                  geometry: point,
+                  spatialRelationship: "intersects"
+                });
+                return [field.key, count > 0 ? "Yes" : "No"];
+              } catch (error) {
+                console.error(`Error querying ${field.label}:`, error);
+                hasErrors = true;
+                return [field.key, "Error"];
+              }
+            }));
+            
+            graphic.attributes.calculated = true;
+            graphic.attributes.address = address;
+            graphic.attributes.zone = zone;
+            graphic.attributes.distBillboard = nearestDistance(point, billboards);
+            graphic.attributes.suitSetback = setbackAnswer;
+            graphic.attributes.suitAutoMall = autoMallAnswer;
+            areaResults.forEach(([key, value]) => graphic.attributes[key] = value);
+
+            // Suitability answers: "Yes" / "No", or "Error" when a lookup failed
+            const billboardMeters = parseFloat(graphic.attributes.distBillboard);
+            graphic.attributes.suitZoning = zone === "Error" ? "Error" : (authorizedZones.includes(zoneCode) ? "Yes" : "No");
+            graphic.attributes.suitSpacing = graphic.attributes.distBillboard === "None found" ? "Yes"
+              : Number.isFinite(billboardMeters) ? (billboardMeters >= BILLBOARD_SPACING_M ? "Yes" : "No") : "Error";
+            
+            graphic.popupTemplate = pinPopupTemplate(true);
+          }
+          
+          updatePinsList();
+          
+          setPinStatus(
+            hasErrors
+              ? "Calculation completed with errors. Check the results and console for details."
+              : "Calculation complete for all pins!",
+            hasErrors ? "#fff3e0" : "#e3f2fd",
+            hasErrors ? "#e65100" : "#1565c0"
+          );
+          
+        } catch (error) {
+          console.error("Error during calculation:", error);
+          alert("An error occurred during calculation. Check console for details.");
+        } finally {
+          setCalculating(false);
+        }
+      }
+      document.querySelectorAll(".pin-calculate").forEach(button => button.addEventListener("click", calculatePins));
+
+      document.getElementById("saveCSVButton").addEventListener("click", function() {
+        const allGraphics = userPinsLayer.graphics.toArray();
+        const graphics = allGraphics.filter(g => g.attributes.id);
+        
+        if (graphics.length === 0) {
+          alert("No pins to save. Please drop at least one pin.");
+          return;
+        }
+        
+        const csvValue = value => {
+          const text = String(value == null ? "" : value);
+          return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+        };
+        const headers = ["Pin ID", "Latitude", "Longitude", "Calculated", ...pinResultFields.map(field => field.label)];
+        let csvContent = headers.map(csvValue).join(",") + "\n";
+        
+        graphics.forEach(graphic => {
+          const attrs = graphic.attributes;
+          const row = [
+            attrs.id,
+            attrs.latitude,
+            attrs.longitude,
+            attrs.calculated ? "Yes" : "No",
+            ...pinResultFields.map(field => attrs.calculated ? (attrs[field.key] || "") : "")
+          ];
+          csvContent += row.map(csvValue).join(',') + '\n';
+        });
+        
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        
+        const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
+        const filename = `Saskatoon_pins_${timestamp}.csv`;
+        
+        link.setAttribute('href', url);
+        link.setAttribute('download', filename);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 0);
+        
+        setPinStatus(`CSV file saved: ${filename}`, "#e8f5e9", "#2e7d32", document.getElementById("saveLoadPanel"));
+      });
+
+      document.getElementById("loadCSVButton").addEventListener("click", function() {
+        document.getElementById("csvFileInput").click();
+      });
+
+      document.getElementById("csvFileInput").addEventListener("change", function(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onerror = function() {
+          console.error("Error reading CSV:", reader.error);
+          alert("Error reading CSV file. Please try again.");
+          event.target.value = '';
+        };
+        reader.onload = function(e) {
+          try {
+            const rows = parseCsvRows(e.target.result);
+            if (rows.length < 2) throw new Error("CSV file has no pin data.");
+            const headers = rows.shift().map(header => header.trim().replace(/^\uFEFF/, "").toLowerCase());
+            const latitudeIndex = headers.indexOf("latitude");
+            const longitudeIndex = headers.indexOf("longitude");
+            if (latitudeIndex < 0 || longitudeIndex < 0) throw new Error("CSV must have Latitude and Longitude columns.");
+            const calculatedIndex = headers.indexOf("calculated");
+            const dataRows = rows.map((row, index) => {
+              const latText = (row[latitudeIndex] || "").trim();
+              const lonText = (row[longitudeIndex] || "").trim();
+              const lat = Number(latText);
+              const lon = Number(lonText);
+              if (!latText || !lonText || !Number.isFinite(lat) || !Number.isFinite(lon) ||
+                  lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+                throw new Error(`Invalid coordinates in CSV row ${index + 2}.`);
+              }
+              const calculatedValue = calculatedIndex < 0 ? "" : (row[calculatedIndex] || "").trim().toLowerCase();
+              if (calculatedValue && calculatedValue !== "yes" && calculatedValue !== "no") {
+                throw new Error(`Invalid Calculated value in CSV row ${index + 2}.`);
+              }
+              const attributes = { latitude: lat, longitude: lon };
+              pinResultFields.forEach(field => {
+                const fieldIndex = headers.indexOf(field.label.toLowerCase());
+                if (fieldIndex >= 0 && row[fieldIndex] != null && row[fieldIndex] !== "") {
+                  attributes[field.key] = row[fieldIndex];
+                }
+              });
+              attributes.calculated = calculatedIndex >= 0
+                ? calculatedValue === "yes"
+                : pinResultFields.some(field => attributes[field.key] && attributes[field.key] !== "N/A");
+              return attributes;
+            });
+
+            // Save existing pins before loading new ones
+            const allGraphics = userPinsLayer.graphics.toArray();
+            const existingPins = allGraphics.filter(g => g.attributes.id);
+            const existingLabels = allGraphics.filter(g => g.attributes.pinId);
+            
+            // Store existing pin data
+            const existingPinData = existingPins.map(pin => ({
+              graphic: pin,
+              geometry: pin.geometry,
+              attributes: { ...pin.attributes }
+            }));
+
+            let newPinId = 0;
+            let loadedCount = 0;
+
+            // Load new pins from CSV first
+            dataRows.forEach(attributes => {
+              newPinId++;
+
+              const point = {
+                type: "point",
+                longitude: attributes.longitude,
+                latitude: attributes.latitude
+              };
+
+              const pinGraphic = new Graphic({
+                geometry: point,
+                symbol: {
+                  type: "simple-marker",
+                  style: "circle",
+                  color: [255, 0, 255, 0.8],
+                  size: "12px",
+                  outline: {
+                    color: [255, 255, 255],
+                    width: 2
+                  }
+                },
+                attributes: { ...attributes, id: newPinId },
+                popupTemplate: pinPopupTemplate(attributes.calculated)
+              });
+
+              const labelGraphic = new Graphic({
+                geometry: point,
+                symbol: {
+                  type: "text",
+                  text: `Pin #${newPinId}`,
+                  color: "#FFFFFF",
+                  haloColor: "#7d00ff",
+                  haloSize: "2px",
+                  xoffset: 0,
+                  yoffset: -15,
+                  font: {
+                    size: 11,
+                    family: "Arial",
+                    weight: "bold"
+                  }
+                },
+                attributes: {
+                  pinId: newPinId
+                }
+              });
+
+              userPinsLayer.add(pinGraphic);
+              userPinsLayer.add(labelGraphic);
+              loadedCount++;
+            });
+
+            // Now renumber existing pins to come after loaded pins
+            existingPinData.forEach((pinData, index) => {
+              newPinId++;
+              
+              // Update the pin graphic attributes
+              pinData.graphic.attributes.id = newPinId;
+              
+              // Find and remove the old label
+              const correspondingLabel = existingLabels.find(label => 
+                label.attributes.pinId === pinData.attributes.id
+              );
+              
+              if (correspondingLabel) {
+                userPinsLayer.remove(correspondingLabel);
+                
+                // Create new label with updated number
+                const newLabelGraphic = new Graphic({
+                  geometry: pinData.geometry,
+                  symbol: {
+                    type: "text",
+                    text: `Pin #${newPinId}`,
+                    color: "#FFFFFF",
+                    haloColor: "#7d00ff",
+                    haloSize: "2px",
+                    xoffset: 0,
+                    yoffset: -15,
+                    font: {
+                      size: 11,
+                      family: "Arial",
+                      weight: "bold"
+                    }
+                  },
+                  attributes: {
+                    pinId: newPinId
+                  }
+                });
+                
+                userPinsLayer.add(newLabelGraphic);
+              }
+            });
+
+            // Update pin counter to continue from the new max
+            pinCounter = newPinId;
+
+            // Update the display
+            updatePinsList();
+
+            // Show confirmation
+            setPinStatus(
+              `Loaded ${loadedCount} pins from CSV. ${existingPinData.length > 0 ? `Existing ${existingPinData.length} pin(s) renumbered from #${loadedCount + 1} to #${newPinId}.` : ''}`,
+              "#e8f5e9", "#2e7d32", document.getElementById("saveLoadPanel")
+            );
+
+          } catch (error) {
+            console.error("Error loading CSV:", error);
+            alert(`Error loading CSV file: ${error.message}`);
+          } finally {
+            event.target.value = '';
+          }
+        };
+        reader.readAsText(file);
+      });
+    });
+  </script>
+</body>
+</html>
